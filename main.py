@@ -31,7 +31,7 @@ from ui.tabs.types import render_types_tab
 from ui.tabs.priorities import render_priorities_tab
 from ui.tabs.role_view import render_role_tab
 from ui.tabs.task_detail import render_task_detail_tab
-from ui.bento import inject_theme, render_theme_toggle
+from ui.bento import inject_theme, render_section_nav, render_theme_toggle
 from db import (
     get_all_events, get_event_months, get_summary_stats, clear_database, get_db_fingerprint, get_dsn,
     create_team, delete_team, get_team_display_names, get_teams, rename_team,
@@ -78,12 +78,12 @@ def run_streamlit_app():
 
     st.set_page_config(
         page_title="Team Process Analytics",
-        page_icon="📊",
+        page_icon=":material/bar_chart:",
         layout="wide",
         initial_sidebar_state="expanded",
     )
     inject_theme()
-    st.title("📊 Комплексный процессный аудит")
+    st.title("Комплексный процессный аудит")
 
     # --- АУТЕНТИФИКАЦИЯ (сразу после title) ---
     if not render_login_page():
@@ -251,13 +251,7 @@ def run_streamlit_app():
 
     nav_col, content_col = st.columns([1, 4])
     with nav_col:
-        selected_label = st.radio(
-            "Разделы",
-            options=nav_labels,
-            index=None,
-            key="main_nav",
-            label_visibility="collapsed",
-        )
+        selected_label = render_section_nav({tab: tab_labels[tab] for tab in tabs_to_render})
 
     selected_key = tabs_to_render[nav_labels.index(selected_label)]
     team = teams[team_id]
@@ -332,7 +326,7 @@ def run_streamlit_app():
             sel_label = "Весь период"
 
         st.markdown("---")
-        st.header("⚙️ Параметры анализа")
+        st.header("Параметры анализа")
         work_start_h = st.number_input("Начало дня (час)", 0, 23, team.work_start, key=f"work_start_{team_id}")
         work_end_h = st.number_input("Конец дня (час)", 0, 23, team.work_end, key=f"work_end_{team_id}")
         deduct_hours = st.number_input("Обед + созвоны (часов)", 0.0, 8.0, team.deduct_hours, key=f"deduct_{team_id}")
@@ -349,7 +343,7 @@ def run_streamlit_app():
             st.caption(f"Последняя загрузка: {stats['last_load']}")
 
         if is_admin:
-            if st.button("🗑️ Очистить данные команды", type="secondary", key=f"clear_{team_id}"):
+            if st.button("Очистить данные команды", type="secondary", key=f"clear_{team_id}"):
                 clear_database(team_id=team_id)
                 st.success("Данные команды удалены")
                 st.rerun()
@@ -408,9 +402,9 @@ def run_streamlit_app():
 
     if len(periods_m) == 0:
         if is_admin:
-            st.info("📭 База пуста. Загрузите CSV-файлы для начала анализа.")
+            st.info("База пуста. Загрузите CSV-файлы для начала анализа.")
         else:
-            st.warning("📭 Данных нет. Обратитесь к администратору для загрузки данных.")
+            st.warning("Данных нет. Обратитесь к администратору для загрузки данных.")
         st.stop()
 
     fingerprint_started = perf_counter()
@@ -472,7 +466,7 @@ def run_streamlit_app():
 
     if summary_df.empty and selected_key != "qa":
         with content_col:
-            st.warning(f"⚠️ В выбранном периоде ({sel_label}) нет движения по статусам.")
+            st.warning(f"В выбранном периоде ({sel_label}) нет движения по статусам.")
     else:
         # Фильтруем данные по роли
         summary_df = filter_summary_by_role(summary_df, user_role, user_name)

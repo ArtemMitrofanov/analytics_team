@@ -89,7 +89,7 @@ def render_login_page() -> bool:
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
         render_theme_toggle()
-        st.markdown("## 🔐 Вход в систему")
+        st.markdown("## Вход в систему")
         st.markdown("---")
         if st.session_state.get("auth_cookie_error"):
             st.error(st.session_state.auth_cookie_error)
@@ -118,7 +118,7 @@ def render_login_page() -> bool:
                     _cookie_request("set", token=token)
                     st.rerun()
                 else:
-                    st.error("❌ Неверный пароль")
+                    st.error("Неверный пароль")
 
     st.stop()
     return False
@@ -130,7 +130,7 @@ def render_user_info_sidebar():
         return
 
     with st.sidebar:
-        st.markdown("### 👤 Пользователь")
+        st.markdown("### Пользователь")
         display_name = get_user_display_name(st.session_state.user_name)
         st.success(f"**{display_name}**")
         st.caption(f"Роль: {st.session_state.user_role}")

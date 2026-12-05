@@ -8,7 +8,7 @@ from utils.stats import calc_stats
 
 
 def render_priorities_tab(summary_df: pd.DataFrame):
-    st.subheader("⚡ Влияние приоритета на прохождение очереди и Lead Time")
+    st.subheader("Влияние приоритета на прохождение очереди и Lead Time")
     st.caption("Проверка дисциплины очередей: насколько быстрее берутся в работу высокоприоритетные задачи")
     palette = bento_palette(active_theme_mode())
 
@@ -87,7 +87,7 @@ def render_priorities_tab(summary_df: pd.DataFrame):
             default=prio_df["Приоритет"].unique()
         )
     with c_pflt2:
-        search_prio_q = st.text_input("🔍 Быстрый поиск задачи по номеру:", placeholder="Например: 2421", key="search_prio_tbl")
+        search_prio_q = st.text_input("Быстрый поиск задачи по номеру:", placeholder="Например: 2421", key="search_prio_tbl")
 
     filtered_prio_df = prio_df.copy()
     if sel_prio_filter:
@@ -106,4 +106,4 @@ def render_priorities_tab(summary_df: pd.DataFrame):
     st.dataframe(filtered_prio_df[valid_cols], use_container_width=True, hide_index=True)
 
     csv_prio_exp = filtered_prio_df[valid_cols].to_csv(index=False).encode("utf-8-sig")
-    st.download_button("📥 Скачать реестр очередей по приоритетам (CSV)", csv_prio_exp, "tasks_by_priority.csv", "text/csv")
+    st.download_button("Скачать реестр очередей по приоритетам (CSV)", csv_prio_exp, "tasks_by_priority.csv", "text/csv")

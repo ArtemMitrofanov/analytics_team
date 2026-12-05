@@ -570,7 +570,7 @@ def _render_drilldown(
 
     csv_data = detail[columns].to_csv(index=False).encode("utf-8-sig")
     st.download_button(
-        "📥 Скачать задачи месяца (CSV)",
+        "Скачать задачи месяца (CSV)",
         data=csv_data,
         file_name=f"dashboard_{selected_month.strftime('%Y_%m')}.csv",
         mime="text/csv",

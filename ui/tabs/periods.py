@@ -14,7 +14,7 @@ def render_periods_tab(
     full_raw_df: pd.DataFrame,
     global_summary_df: pd.DataFrame
 ):
-    st.subheader("📅 Динамика по периодам")
+    st.subheader("Динамика по периодам")
     palette = bento_palette(active_theme_mode())
     st.caption("Задачи атрибутируются в период, в котором они были завершены (статусы: Протестировано / К релизу / Завершено). Задачи без завершения попадают в «В работе».")
 
@@ -108,7 +108,7 @@ def render_periods_tab(
         an_c_m, _, _, _ = calc_stats(an_act.get("Цикл Аналитики (д.)", pd.Series(dtype=float)))
         an_fl_m, _, _, _ = calc_stats(an_act.get("Flow Аналитики (%)", pd.Series(dtype=float)))
         compare_rows.append({
-            "Период": "⏳ В работе (не завершено)",
+            "Период": "В работе (не завершено)",
             "Задач завершено (шт)": len(not_finished),
             "Lead Time Ср (д.)": round(lt_m, 2),
             "Lead Time Мед (д.)": round(lt_med, 2),
@@ -172,9 +172,9 @@ def render_periods_tab(
         st.markdown("#### 2. Динамика метрик и Flow по ролям")
 
         role_tab_qa, role_tab_dev, role_tab_an = st.tabs([
-            "🧪 Тестирование",
-            "💻 Разработка",
-            "📐 Аналитика",
+            "Тестирование",
+            "Разработка",
+            "Аналитика",
         ])
 
         with role_tab_qa:

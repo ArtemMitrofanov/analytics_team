@@ -7,7 +7,7 @@ from ui.bento import active_theme_mode, bento_palette, render_plotly
 
 
 def render_deadlines_tab(summary_df: pd.DataFrame):
-    st.subheader("⏰ Контроль выполнения обязательств и дедлайнов (SLA)")
+    st.subheader("Контроль выполнения обязательств и дедлайнов (SLA)")
     st.caption("Анализ соблюдения сроков заказчика, частоты переносов дедлайнов и просрочек")
     palette = bento_palette(active_theme_mode())
 
@@ -71,7 +71,7 @@ def render_deadlines_tab(summary_df: pd.DataFrame):
                 st.info("В выборке нет задач с переносами дедлайнов.")
 
         st.markdown("---")
-        st.markdown("#### 📋 Реестр задач с дедлайнами заказчика")
+        st.markdown("#### Реестр задач с дедлайнами заказчика")
 
         col_flt_sla, col_srch_dl = st.columns([1, 1])
         with col_flt_sla:
@@ -81,7 +81,7 @@ def render_deadlines_tab(summary_df: pd.DataFrame):
                 default=deadlines_df["sla_status"].unique()
             )
         with col_srch_dl:
-            srch_dl_q = st.text_input("🔍 Поиск задачи по номеру:", placeholder="Например: 2421", key="search_dl_tbl")
+            srch_dl_q = st.text_input("Поиск задачи по номеру:", placeholder="Например: 2421", key="search_dl_tbl")
 
         display_dl_df = deadlines_df.copy()
         if sla_filter_opts:
@@ -114,6 +114,6 @@ def render_deadlines_tab(summary_df: pd.DataFrame):
         st.dataframe(display_dl_df[valid_cols], use_container_width=True, hide_index=True)
 
         csv_dl_exp = display_dl_df[valid_cols].to_csv(index=False).encode("utf-8-sig")
-        st.download_button("📥 Скачать реестр дедлайнов (CSV)", csv_dl_exp, "task_deadlines_sla.csv", "text/csv")
+        st.download_button("Скачать реестр дедлайнов (CSV)", csv_dl_exp, "task_deadlines_sla.csv", "text/csv")
     else:
         st.info("В выбранном периоде нет задач с заполненным полем «Дедлайн заказчика».")

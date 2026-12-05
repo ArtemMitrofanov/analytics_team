@@ -8,7 +8,7 @@ from utils.stats import calc_stats
 
 
 def render_types_tab(summary_df: pd.DataFrame):
-    st.subheader("🐞 Анализ структуры потока: Дефекты и Фичи / Задачи")
+    st.subheader("Анализ структуры потока: Дефекты и Фичи / Задачи")
     st.caption("Оценка баланса создания новой ценности и устранения дефектов")
     palette = bento_palette(active_theme_mode())
 
@@ -88,7 +88,7 @@ def render_types_tab(summary_df: pd.DataFrame):
             render_plotly(fig_comp_bar, key="chart_types_comp_bar")
 
     st.markdown("---")
-    st.markdown("#### 📋 Сводная таблица по типам задач")
+    st.markdown("#### Сводная таблица по типам задач")
 
     col_t_flt, col_t_srch = st.columns([1, 1])
     with col_t_flt:
@@ -98,7 +98,7 @@ def render_types_tab(summary_df: pd.DataFrame):
             default=types_df["Тип задачи"].unique()
         )
     with col_t_srch:
-        search_type_q = st.text_input("🔍 Быстрый поиск задачи по номеру:", placeholder="Например: 2421", key="search_type_tbl")
+        search_type_q = st.text_input("Быстрый поиск задачи по номеру:", placeholder="Например: 2421", key="search_type_tbl")
 
     filtered_types_df = types_df.copy()
     if sel_types_filter:
@@ -117,4 +117,4 @@ def render_types_tab(summary_df: pd.DataFrame):
     st.dataframe(filtered_types_df[valid_cols], use_container_width=True, hide_index=True)
 
     csv_types_exp = filtered_types_df[valid_cols].to_csv(index=False).encode("utf-8-sig")
-    st.download_button("📥 Скачать реестр по типам задач (CSV)", csv_types_exp, "tasks_by_type.csv", "text/csv")
+    st.download_button("Скачать реестр по типам задач (CSV)", csv_types_exp, "tasks_by_type.csv", "text/csv")

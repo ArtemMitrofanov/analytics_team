@@ -23,7 +23,7 @@ def render_overview_tab(
 ):
     finance = RELEASED_AT in summary_df.columns
     title = "Аналитика → Проектирование → Разработка → QA" if finance else "Аналитика → Разработка → QA"
-    st.subheader(f"🌐 Сквозная воронка поставки ({title})")
+    st.subheader(f"Сквозная воронка поставки ({title})")
     palette = bento_palette(active_theme_mode())
     mean_lead, med_lead, p85_lead, _ = calc_stats(summary_df.get("Полный Lead Time (д.)", pd.Series(dtype=float)))
     mean_wait, med_wait, p85_wait, _ = calc_stats(summary_df.get("Всего очередей (д.)", pd.Series(dtype=float)))

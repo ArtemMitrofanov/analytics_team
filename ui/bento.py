@@ -45,6 +45,20 @@ _LIGHT_ACCENT_GRADIENTS: dict[str, str] = {
 THEME_SESSION_KEY = "bento_light_mode"
 _ACCENT_NAMES = tuple(_ACCENT_GRADIENTS)
 
+_SECTION_ICONS = {
+    "dashboard": "dashboard",
+    "overview": "analytics",
+    "periods": "calendar_month",
+    "estimates": "straighten",
+    "deadlines": "schedule",
+    "types": "category",
+    "priorities": "low_priority",
+    "qa": "fact_check",
+    "dev": "code",
+    "analytics": "query_stats",
+    "detail": "manage_search",
+}
+
 _ICON_PATHS: dict[str, str] = {
     "activity": '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
     "alert": (
@@ -210,7 +224,10 @@ def _theme_vars(mode: ThemeMode) -> dict[str, str]:
             "hover": "rgba(15, 23, 42, 0.05)",
             "popover": "rgba(255, 255, 255, 0.98)",
             "sidebar": "linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(246, 249, 255, 0.94))",
-            "value_gradient": "linear-gradient(180deg, #0f172a 0%, #334155 120%)",
+            "kpi_surface": "rgba(255, 254, 252, 0.88)",
+            "kpi_shadow": "0 4px 14px rgba(49, 41, 31, 0.06)",
+            "kpi_shadow_hover": "0 10px 24px rgba(49, 41, 31, 0.12)",
+            "nav_selected": "#e1e9e3",
             "heading_gradient": "linear-gradient(100deg, #0f172a 0%, #4338ca 52%, #047857 100%)",
             "mesh": (
                 "radial-gradient(1100px 760px at 8% -10%, rgba(129, 140, 248, 0.26), transparent 62%), "
@@ -246,7 +263,10 @@ def _theme_vars(mode: ThemeMode) -> dict[str, str]:
         "hover": "rgba(255, 255, 255, 0.07)",
         "popover": "rgba(10, 15, 28, 0.97)",
         "sidebar": "linear-gradient(180deg, rgba(11, 18, 32, 0.88), rgba(7, 11, 20, 0.97))",
-        "value_gradient": "linear-gradient(180deg, #ffffff 0%, #c7d2fe 130%)",
+        "kpi_surface": "rgba(23, 31, 46, 0.84)",
+        "kpi_shadow": "0 4px 16px rgba(0, 0, 0, 0.18)",
+        "kpi_shadow_hover": "0 10px 26px rgba(0, 0, 0, 0.30)",
+        "nav_selected": "#253548",
         "heading_gradient": "linear-gradient(100deg, #ffffff 0%, #c7d2fe 48%, #6ee7b7 100%)",
         "mesh": (
             "radial-gradient(1100px 760px at 8% -10%, rgba(99, 102, 241, 0.32), transparent 62%), "
@@ -285,7 +305,10 @@ _VARIABLES_TEMPLATE = """
     --bento-hover: {hover};
     --bento-popover: {popover};
     --bento-sidebar: {sidebar};
-    --bento-value-gradient: {value_gradient};
+    --bento-kpi-surface: {kpi_surface};
+    --bento-kpi-shadow: {kpi_shadow};
+    --bento-kpi-shadow-hover: {kpi_shadow_hover};
+    --bento-nav-selected: {nav_selected};
     --bento-heading-gradient: {heading_gradient};
     --bento-mesh: {mesh};
 }}
@@ -453,61 +476,56 @@ hr {
 }
 
 /* ---------- KPI-карточки ---------- */
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"] .bento-kpi):not(
+    :has([data-testid="stHorizontalBlock"] .bento-kpi)
+) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 1rem;
+}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"] .bento-kpi)
+    > [data-testid="column"]:has(.bento-kpi):not(:has([data-testid="stHorizontalBlock"])) {
+    width: auto;
+    min-width: 0;
+}
+[data-testid="stMarkdownContainer"]:has(> .bento-kpi) {
+    margin-bottom: 0;
+}
 .bento-kpi {
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
-    min-height: 184px;
-    height: 100%;
-    padding: 1.15rem 1.2rem 0.95rem;
-    overflow: hidden;
-    background: linear-gradient(150deg, var(--bento-surface), var(--bento-surface-soft));
+    min-height: 11.5rem;
+    padding: 1rem;
+    background: var(--bento-kpi-surface);
     border: 1px solid var(--bento-border);
-    border-radius: 1.25rem;
-    box-shadow: var(--bento-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-    animation: bento-rise 0.45s ease both;
+    border-radius: 1rem;
+    box-shadow: var(--bento-kpi-shadow);
+    backdrop-filter: blur(10px);
+    transition: transform 180ms ease-out, box-shadow 180ms ease-out;
 }
-.bento-kpi::after {
-    content: "";
-    position: absolute;
-    top: -95px;
-    right: -75px;
-    width: 190px;
-    height: 190px;
-    border-radius: 999px;
-    background: var(--kpi-accent);
-    filter: blur(48px);
-    opacity: 0.20;
-    pointer-events: none;
-}
-.bento-kpi:hover {
-    transform: translateY(-4px);
-    border-color: var(--bento-border-strong);
-    box-shadow: var(--bento-shadow-hover), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+@media (hover: hover) {
+    .bento-kpi:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--bento-kpi-shadow-hover);
+    }
 }
 .bento-kpi__head {
-    position: relative;
-    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.7rem;
+    gap: 0.35rem;
 }
 .bento-kpi__icon {
     display: inline-grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 0.85rem;
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: 0.6rem;
     color: #fff;
     background: var(--kpi-accent);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
 }
-.bento-kpi__icon svg { width: 20px; height: 20px; }
+.bento-kpi__icon svg { width: 17px; height: 17px; }
 .bento-kpi__badge {
     display: inline-flex;
     align-items: center;
@@ -537,8 +555,6 @@ hr {
     border-color: var(--bento-border);
 }
 .bento-kpi__body {
-    position: relative;
-    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
@@ -548,34 +564,32 @@ hr {
     color: var(--bento-muted);
     font-size: 0.76rem;
     font-weight: 550;
-    letter-spacing: 0.015em;
+    line-height: 1.3;
+    min-height: 2lh;
 }
 .bento-kpi__value {
-    font-size: clamp(1.7rem, 2.35vw, 2.35rem);
+    color: var(--bento-text);
+    font-size: clamp(1.55rem, 2.3vw, 2.2rem);
     line-height: 1.08;
     font-weight: 750;
     letter-spacing: -0.045em;
-    background: var(--bento-value-gradient);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 .bento-kpi__foot {
-    position: relative;
-    z-index: 1;
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 0.6rem;
+    gap: 0.35rem;
     margin-top: auto;
-    color: var(--bento-faint);
+    color: var(--bento-muted);
     font-size: 0.68rem;
     line-height: 1.35;
 }
 .bento-kpi__spark {
-    flex: 0 0 98px;
-    width: 98px;
-    height: 30px;
+    flex: 0 1 36%;
+    min-width: 0;
+    height: 24px;
     opacity: 0.9;
 }
 .bento-kpi__spark svg { width: 100%; height: 100%; overflow: visible; }
@@ -956,6 +970,153 @@ div[role="radiogroup"] label:has(input:checked) p {
     font-weight: 600;
 }
 
+/* ---------- Меню разделов ---------- */
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"] [aria-label="Разделы"]):not(
+    :has([data-testid="stHorizontalBlock"] [aria-label="Разделы"])
+) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+
+    & > [data-testid="column"] {
+        width: auto;
+        min-width: 0;
+    }
+
+    & > [data-testid="column"]:first-child {
+        position: relative;
+        z-index: 1;
+        align-self: start;
+        padding: 0.375rem;
+        border: 1px solid var(--bento-border);
+        border-radius: 1rem;
+        background: var(--bento-kpi-surface);
+        box-shadow: var(--bento-kpi-shadow);
+        backdrop-filter: blur(12px);
+    }
+
+    & > [data-testid="column"]:first-child [data-testid="element-container"]:has(> .stCheckbox) {
+        display: none;
+    }
+}
+[role="radiogroup"][aria-label="Разделы"] label {
+    position: relative;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.55rem;
+    border-radius: 0.7rem;
+    transition: background-color 180ms ease-out, border-color 180ms ease-out;
+}
+[role="radiogroup"][aria-label="Разделы"] label > div:first-child {
+    display: none;
+}
+[role="radiogroup"][aria-label="Разделы"] label:has(input:checked) {
+    background: var(--bento-nav-selected);
+    border-color: var(--bento-border);
+}
+[role="radiogroup"][aria-label="Разделы"] label p {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.875rem;
+    line-height: 1.25;
+}
+[role="radiogroup"][aria-label="Разделы"] label em {
+    font-style: normal;
+}
+.stApp [role="radiogroup"][aria-label="Разделы"] span[role="img"][aria-label$=" icon"] {
+    flex: none;
+    font-family: 'Material Symbols Rounded' !important;
+    font-size: 1.125rem;
+}
+[role="radiogroup"][aria-label="Разделы"] label:has(input:focus-visible),
+[data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label:has(input:focus-visible) {
+    outline: 2px solid var(--bento-accent-2);
+    outline-offset: 2px;
+}
+
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="column"] [aria-label="Разделы"]):not(
+        :has([data-testid="stHorizontalBlock"] [aria-label="Разделы"])
+    ) {
+        --section-nav-width: 13.5rem;
+        grid-template-columns: var(--section-nav-width) minmax(0, 1fr);
+        transition: grid-template-columns 200ms ease-out;
+
+        & > [data-testid="column"]:first-child [data-testid="element-container"]:has(> .stCheckbox) {
+            display: block;
+        }
+
+        &:has(> [data-testid="column"]:first-child .stCheckbox input:checked) {
+            --section-nav-width: 3.625rem;
+
+            & [aria-label="Разделы"] label {
+                justify-content: center;
+                padding-inline: 0;
+            }
+
+            & [aria-label="Разделы"] label em {
+                position: absolute;
+                z-index: 2;
+                top: 50%;
+                left: calc(100% + 0.5rem);
+                transform: translateY(-50%);
+                padding: 0.45rem 0.65rem;
+                border: 1px solid var(--bento-border);
+                border-radius: 0.5rem;
+                background: var(--bento-popover);
+                color: var(--bento-text);
+                box-shadow: var(--bento-kpi-shadow);
+                width: max-content;
+                max-width: 12rem;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 120ms ease-out;
+            }
+
+            & [aria-label="Разделы"] label:is(:hover, :has(input:focus-visible)) em {
+                opacity: 1;
+            }
+        }
+    }
+
+    [data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        min-height: 2.75rem;
+        margin-inline-start: auto;
+        border-radius: 0.7rem;
+    }
+    [data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label:hover {
+        background: var(--bento-hover);
+    }
+    [data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label > :is(span, div) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    [data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label::after {
+        content: "";
+        inline-size: 0.45rem;
+        block-size: 0.45rem;
+        border-block-end: 1.5px solid var(--bento-muted);
+        border-inline-start: 1.5px solid var(--bento-muted);
+        transform: rotate(45deg);
+    }
+    [data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label:has(input:checked)::after {
+        transform: rotate(225deg);
+    }
+}
+@media (max-width: 999px), (hover: none), (pointer: coarse) {
+    [role="radiogroup"][aria-label="Разделы"] {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    }
+}
+
 [data-testid="stExpander"] {
     overflow: hidden;
     border: 1px solid var(--bento-border) !important;
@@ -1011,11 +1172,12 @@ div[role="radiogroup"] label:has(input:checked) p {
         padding-top: 1.2rem;
     }
     .bento-hero { padding: 1.2rem 1.15rem; }
-    .bento-kpi { min-height: 164px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bento-kpi, .bento-hero, .glass-card, .bento-panel {
+    .bento-kpi, .bento-hero, .glass-card, .bento-panel,
+    [role="radiogroup"][aria-label="Разделы"] :is(label, em),
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="column"] [aria-label="Разделы"]) {
         animation: none !important;
         transition: none !important;
     }
@@ -1027,6 +1189,9 @@ div[role="radiogroup"] label:has(input:checked) p {
 _LIGHT_CSS = """
 /* ---------- Светлая тема: точечные исправления ---------- */
 .stApp { color-scheme: light; }
+.stApp:has(.bento-kpi) {
+    --bento-mesh: linear-gradient(155deg, #f8f6f1, #eeece6);
+}
 
 /* BaseWeb-поля: внутренний контейнер в тёмной теме остаётся тёмным. */
 [data-baseweb="base-input"],
@@ -1152,6 +1317,23 @@ def render_theme_toggle(*, key: str = THEME_SESSION_KEY) -> ThemeMode:
         on_change=_persist_theme_to_query,
     )
     return active_theme_mode()
+
+
+def render_section_nav(labels: dict[str, str]) -> str | None:
+    """Показать навигацию по доступным разделам с текстовыми метками."""
+    formatted = {
+        label: f":material/{_SECTION_ICONS[section]}: *{label}*"
+        for section, label in labels.items()
+    }
+    st.checkbox("Компактное меню разделов", key="compact_main_nav")
+    return st.radio(
+        "Разделы",
+        options=list(formatted),
+        index=None,
+        key="main_nav",
+        label_visibility="collapsed",
+        format_func=formatted.__getitem__,
+    )
 
 
 def glass_panel_marker() -> None:

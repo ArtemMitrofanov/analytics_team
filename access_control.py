@@ -16,18 +16,18 @@ def _hash(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
 ALL_TABS = [
-    "dashboard",     # 📈 Дашборд (только admin, общекомандные данные)
+    "dashboard",     # Дашборд (только admin, общекомандные данные)
     "comparison",
-    "overview",      # 🌐 Общая информация
-    "periods",       # 📅 Динамика по периодам
-    "estimates",     # 🎯 Оценка задач
-    "deadlines",     # ⏰ Контроль дедлайнов (SLA)
-    "types",         # 🐞 Дефекты vs Фичи
-    "priorities",    # ⚡ Приоритеты и Очереди
-    "qa",            # 🧪 Аудит тестирования QA
-    "dev",           # 💻 Аудит разработки
-    "analytics",     # 📐 Аудит аналитики
-    "detail",        # 🔍 Детализация по задаче
+    "overview",      # Общая информация
+    "periods",       # Динамика по периодам
+    "estimates",     # Оценка задач
+    "deadlines",     # Контроль дедлайнов (SLA)
+    "types",         # Дефекты vs Фичи
+    "priorities",    # Приоритеты и Очереди
+    "qa",            # Аудит тестирования QA
+    "dev",           # Аудит разработки
+    "analytics",     # Аудит аналитики
+    "detail",        # Детализация по задаче
 ]
 
 ROLE_TABS: dict[Role, list[str]] = {

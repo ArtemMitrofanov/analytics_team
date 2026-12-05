@@ -87,10 +87,10 @@ def render_role_tab(
 
     st.subheader(f"Аудит направления: {role_title}")
     sub_tabs = st.tabs([
-        f"📊 Метрики и Flow {role_title}",
-        f"👥 Аналитика по сотрудникам",
-        "🔍 Анализ Ревью / Доработок",
-        f"📋 Журнал итераций",
+        f"Метрики и Flow {role_title}",
+        f"Аналитика по сотрудникам",
+        "Анализ Ревью / Доработок",
+        f"Журнал итераций",
     ])
 
     with sub_tabs[0]:
@@ -197,10 +197,10 @@ def render_role_tab(
 
     with sub_tabs[2]:
         if reworks_p is not None and not reworks_p.empty:
-            st.markdown("##### 🔧 Возвраты на доработку")
+            st.markdown("##### Возвраты на доработку")
             st.dataframe(reworks_p, use_container_width=True, hide_index=True)
         elif not rev_p.empty:
-            st.markdown("##### 🔍 Анализ задержек ревью")
+            st.markdown("##### Анализ задержек ревью")
             rev_summary = rev_p.groupby("Этап ревью").agg(
                 tasks=("Задача", "nunique"), total_days=("Длительность (д.)", "sum"), avg_days=("Длительность (д.)", "mean")
             ).reset_index()

@@ -63,7 +63,7 @@ def render_estimates_tab(
         )
         return
 
-    st.subheader("🎯 Анализ точности и калибровка оценок задач")
+    st.subheader("Анализ точности и калибровка оценок задач")
     st.caption("Сопоставление плановых и фактических размеров (XS, S, M, L, XL) и калибровка фактическими рабочими днями")
 
     est_df = summary_df.copy()
@@ -101,9 +101,9 @@ def render_estimates_tab(
     st.markdown("#### 1. Калибровка T-Shirt размеров фактическими днями")
 
     est_role_qa, est_role_dev, est_role_an = st.tabs([
-        "🧪 Тестирование",
-        "💻 Разработка",
-        "📐 Аналитика",
+        "Тестирование",
+        "Разработка",
+        "Аналитика",
     ])
 
     def render_calibration(role_name: str, plan_col: str, fact_col: str, days_col: str, data: pd.DataFrame, iter_df: pd.DataFrame = None, core_team: tuple[str, ...] | None = None, actor_col: str = "Исполнитель"):
@@ -221,7 +221,7 @@ def render_estimates_tab(
                 mismatch_mask |= tbl_est[plan_name].astype(str) != tbl_est[fact_name].astype(str)
         tbl_est = tbl_est[mismatch_mask]
 
-    search_est_q = st.text_input("🔍 Быстрый поиск задачи по номеру:", placeholder="Например: 2421", key="search_est_table")
+    search_est_q = st.text_input("Быстрый поиск задачи по номеру:", placeholder="Например: 2421", key="search_est_table")
     if search_est_q.strip():
         tbl_est = tbl_est[tbl_est["Задача"].astype(str).str.contains(search_est_q.strip(), case=False, na=False)]
 
@@ -229,4 +229,4 @@ def render_estimates_tab(
     st.dataframe(tbl_est, use_container_width=True, hide_index=True)
 
     csv_est_exp = tbl_est.to_csv(index=False).encode("utf-8-sig")
-    st.download_button("📥 Скачать реестр оценок (CSV)", csv_est_exp, "task_estimations.csv", "text/csv")
+    st.download_button("Скачать реестр оценок (CSV)", csv_est_exp, "task_estimations.csv", "text/csv")
