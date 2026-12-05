@@ -1,30 +1,35 @@
 """ui/tabs/periods.py — Динамика метрик по месяцам и кварталам (по дате завершения задачи)."""
-from typing import List, Dict, Any
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from data.monthly_metrics import format_month
 from ui.bento import active_theme_mode, bento_palette, render_plotly
+from ui.periods import DateRange
 from utils.stats import calc_stats
 
 
 def render_periods_tab(
-    monthly_sprints_list: List[Dict[str, Any]],
-    quarter_list: List[Dict[str, Any]],
-    full_raw_df: pd.DataFrame,
-    global_summary_df: pd.DataFrame
-):
+    months: pd.PeriodIndex,
+    global_summary_df: pd.DataFrame,
+    *,
+    period: DateRange | None,
+    active_task_ids,
+    quarterly: bool,
+) -> None:
     st.subheader("Динамика по периодам")
     palette = bento_palette(active_theme_mode())
-    st.caption("Задачи атрибутируются в период, в котором они были завершены (статусы: Протестировано / К релизу / Завершено). Задачи без завершения попадают в «В работе».")
-
-    compare_scale = st.radio(
-        "Группировка:",
-        options=["По месяцам", "По кварталам"],
-        horizontal=True
+    st.caption(
+        "Завершённые задачи учитываются по дате завершения. "
+        "При выборе дат в строку «В работе» входят незавершённые задачи с движением за этот период."
     )
 
-    active_compare_list = monthly_sprints_list if compare_scale == "По месяцам" else quarter_list
+    buckets = months.asfreq("Q").unique() if quarterly else months
+    first, end_exclusive = (
+        (pd.Timestamp(period[0]), pd.Timestamp(period[1]) + pd.Timedelta(days=1))
+        if period is not None
+        else (buckets[0].start_time, (buckets[-1] + 1).start_time)
+    )
 
     if "finished_at" in global_summary_df.columns:
         finished_dt = pd.to_datetime(global_summary_df["finished_at"], errors="coerce")
@@ -32,10 +37,12 @@ def render_periods_tab(
         finished_dt = pd.Series(pd.NaT, index=global_summary_df.index)
 
     compare_rows = []
-    for p_item in active_compare_list:
-        start_d = pd.Timestamp(p_item["start_date"])
-        end_d = pd.Timestamp(p_item["end_date"]) + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)
-        in_period = finished_dt.between(start_d, end_d)
+    for bucket in buckets:
+        start = max(bucket.start_time, first)
+        end = min((bucket + 1).start_time, end_exclusive)
+        if start >= end:
+            continue
+        in_period = (finished_dt >= start) & (finished_dt < end)
         sp_df = global_summary_df[in_period]
 
         if not sp_df.empty:
@@ -63,8 +70,8 @@ def render_periods_tab(
             an_fl_m, _, _, _ = calc_stats(an_act.get("Flow Аналитики (%)", pd.Series(dtype=float)))
 
             compare_rows.append({
-                "Период": p_item["period_name"],
-                "Задач завершено (шт)": len(sp_df),
+                "Период": f"Q{bucket.quarter} {bucket.year}" if quarterly else format_month(bucket.start_time),
+                "Задач (шт)": len(sp_df),
                 "Lead Time Ср (д.)": round(lt_m, 2),
                 "Lead Time Мед (д.)": round(lt_med, 2),
                 "Lead Time P85 (д.)": round(lt_p85, 2),
@@ -86,7 +93,9 @@ def render_periods_tab(
             })
 
     # Незавершённые задачи — отдельной строкой, чтобы не терять из виду
-    not_finished = global_summary_df[finished_dt.isna()]
+    not_finished = global_summary_df[
+        finished_dt.isna() & global_summary_df["Задача"].isin(active_task_ids)
+    ]
     if not not_finished.empty:
         lt_m, lt_med, lt_p85, _ = calc_stats(not_finished.get("Полный Lead Time (д.)", pd.Series(dtype=float)))
         wt_m, _, _, _ = calc_stats(not_finished.get("Всего очередей (д.)", pd.Series(dtype=float)))
@@ -109,7 +118,7 @@ def render_periods_tab(
         an_fl_m, _, _, _ = calc_stats(an_act.get("Flow Аналитики (%)", pd.Series(dtype=float)))
         compare_rows.append({
             "Период": "В работе (не завершено)",
-            "Задач завершено (шт)": len(not_finished),
+            "Задач (шт)": len(not_finished),
             "Lead Time Ср (д.)": round(lt_m, 2),
             "Lead Time Мед (д.)": round(lt_med, 2),
             "Lead Time P85 (д.)": round(lt_p85, 2),
@@ -135,7 +144,7 @@ def render_periods_tab(
     if not cmp_df.empty:
         st.markdown("#### 1. Сквозная воронка поставки по периодам")
         overview_cols = [
-            "Период", "Задач завершено (шт)",
+            "Период", "Задач (шт)",
             "Lead Time Ср (д.)", "Lead Time Мед (д.)", "Lead Time P85 (д.)",
             "Очереди Ср (д.)", "Чистая работа Ср (д.)", "Сквозной Flow (%)"
         ]
@@ -148,7 +157,7 @@ def render_periods_tab(
                 x="Период",
                 y=["Lead Time Ср (д.)", "Lead Time Мед (д.)", "Lead Time P85 (д.)"],
                 barmode="group",
-                title="Сквозной Lead Time завершённых задач (Среднее / Медиана / P85)",
+                title="Сквозной Lead Time по периодам (Среднее / Медиана / P85)",
                 text_auto=".2f",
                 color_discrete_sequence=[palette["indigo"], palette["cyan"], palette["violet"]]
             )
@@ -222,4 +231,4 @@ def render_periods_tab(
             fig_an_cmp.update_layout(height=350, yaxis_title="Рабочие дни (д.)")
             render_plotly(fig_an_cmp, key="chart_periods_an_cmp")
     else:
-        st.info("Нет завершённых задач в выбранных периодах.")
+        st.info("За выбранный период нет задач для построения динамики.")

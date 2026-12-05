@@ -15,7 +15,6 @@ from access_control import (
 )
 from auth_sessions import SESSION_TTL, SessionStore
 from db import get_pool
-from ui.bento import render_theme_toggle
 
 cookie_component = declare_component(
     "analytics_session_cookie", path=str(Path(__file__).parent / "ui" / "session_cookie")
@@ -40,6 +39,10 @@ def _cookie_request(operation, **kwargs):
 def _clear_login():
     for key in ("user_name", "user_role", "auth_session_token", "auth_pending_user"):
         st.session_state.pop(key, None)
+
+
+def get_authenticated_user() -> str | None:
+    return _store().resolve(st.session_state.get("auth_session_token"), USERS)
 
 
 def _restore_browser_session():
@@ -70,8 +73,7 @@ def _restore_browser_session():
             _clear_login()
         _cookie_request("idle")
 
-    token = st.session_state.get("auth_session_token")
-    username = _store().resolve(token, USERS)
+    username = get_authenticated_user()
     if username:
         st.session_state.user_name = username
         st.session_state.user_role = get_user_role(username)
@@ -88,7 +90,6 @@ def render_login_page() -> bool:
     # Центрированная форма входа
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
-        render_theme_toggle()
         st.markdown("## Вход в систему")
         st.markdown("---")
         if st.session_state.get("auth_cookie_error"):

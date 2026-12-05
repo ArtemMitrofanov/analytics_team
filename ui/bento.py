@@ -377,6 +377,32 @@ html, body, .stApp,
     letter-spacing: -0.035em;
     margin-bottom: 0.35rem;
 }
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"] h1):has(
+    > [data-testid="column"] input[aria-label="Светлая тема"]
+) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0.75rem 1rem;
+
+    & > [data-testid="column"] {
+        width: auto;
+        min-width: 0;
+    }
+
+    & h1 {
+        margin-bottom: 0;
+    }
+
+    & label:has(input[aria-label="Светлая тема"]) p {
+        white-space: nowrap;
+    }
+
+    @media (max-width: 700px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.375rem;
+    }
+}
 .stApp h2 {
     color: var(--bento-text);
     font-size: clamp(1.35rem, 2vw, 1.8rem);
@@ -414,9 +440,219 @@ hr {
 [data-testid="stSidebar"] h1,
 [data-testid="stSidebar"] h2,
 [data-testid="stSidebar"] h3 { color: var(--bento-text); }
-[data-testid="stSidebar"] [data-testid="stMetric"] {
-    padding: 0.7rem 0.8rem;
-    border-radius: 0.9rem;
+/* ---------- Параметры анализа и данные команды ---------- */
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(
+    > [data-testid="element-container"] .sidebar-analysis-title
+),
+.sidebar-team-data {
+    padding: 0.875rem;
+    border: 1px solid var(--bento-border);
+    border-radius: 1rem;
+    background: var(--bento-kpi-surface);
+    box-shadow: var(--bento-kpi-shadow);
+}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(
+    > [data-testid="element-container"] .sidebar-analysis-title
+) {
+    gap: 0.625rem;
+
+    & > [data-testid="element-container"] {
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    & [data-testid="stNumberInput"] {
+        width: 100% !important;
+    }
+}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"]:has(
+    > :is(.sidebar-analysis-title, .sidebar-team-data)
+) {
+    margin-bottom: 0;
+}
+.stApp :is(.sidebar-analysis-title, .sidebar-team-data h3) {
+    padding: 0;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.35;
+}
+[data-testid="stSidebar"] [data-testid="stNumberInputContainer"] {
+    border: 1px solid var(--bento-border) !important;
+    border-radius: 0.75rem;
+    background: var(--bento-input) !important;
+
+    &:focus-within {
+        border-color: var(--bento-accent-2) !important;
+    }
+
+    & :is([data-baseweb="base-input"], [data-baseweb="input"], input) {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+
+    & input {
+        min-width: 0;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }
+
+    & > :last-child:has(button) {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.125rem 0.25rem;
+        background: transparent;
+    }
+
+    & button {
+        width: 2.375rem;
+        height: 2.375rem;
+        padding: 0 !important;
+        border: 1px solid var(--bento-border) !important;
+        border-radius: 0.5rem;
+        color: var(--bento-text) !important;
+        background: var(--bento-surface-strong) !important;
+    }
+
+    & button:hover:not(:disabled) {
+        background: var(--bento-hover) !important;
+        border-color: var(--bento-border-strong) !important;
+    }
+
+    & button:disabled {
+        opacity: 0.45;
+    }
+}
+.sidebar-team-data dl {
+    margin: 0.5rem 0 0;
+}
+.sidebar-team-data dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0.4rem 0;
+}
+.sidebar-team-data dl > div + div {
+    border-top: 1px solid var(--bento-border);
+}
+.sidebar-team-data dl > div:last-child {
+    padding-bottom: 0;
+}
+.sidebar-team-data dt {
+    margin: 0;
+    color: var(--bento-muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+.sidebar-team-data dd {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* ---------- Действия с командой ---------- */
+[data-testid="stSidebar"] [data-testid="stHorizontalBlock"]:has(.team-picker-label) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(2, 2.75rem);
+    align-items: center;
+    gap: 0.375rem;
+
+    & > [data-testid="column"] {
+        width: auto;
+        min-width: 0;
+    }
+
+    & .team-picker-label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--bento-muted);
+    }
+
+    & button {
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0 !important;
+        color: var(--bento-text) !important;
+        background: var(--bento-surface-strong) !important;
+        border: 1px solid var(--bento-border) !important;
+        border-radius: 0.75rem;
+    }
+
+    & button:hover:not(:disabled) {
+        background: var(--bento-input-hover) !important;
+        border-color: var(--bento-border-strong) !important;
+    }
+
+    & button:disabled {
+        opacity: 0.5;
+        transform: none;
+    }
+
+    & button:focus-visible {
+        outline: 2px solid var(--bento-accent-2);
+        outline-offset: 2px;
+    }
+
+    & button p {
+        display: flex;
+        align-items: center;
+    }
+
+    & button em {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    & button span[role="img"][aria-label$=" icon"] {
+        font-family: 'Material Symbols Rounded' !important;
+        font-size: 1.25rem;
+    }
+}
+
+[role="dialog"][aria-modal="true"]:has([data-testid="stForm"]) {
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    color: var(--bento-text) !important;
+    background: var(--bento-popover) !important;
+    border: 1px solid var(--bento-border);
+    box-shadow: var(--bento-shadow);
+    overflow-wrap: anywhere;
+
+    & > div, & > button {
+        color: var(--bento-text) !important;
+    }
+
+    & h4 {
+        color: var(--bento-text);
+    }
+
+    & input::placeholder {
+        color: var(--bento-muted);
+    }
+
+    & [data-testid="stForm"] {
+        background: var(--bento-surface) !important;
+    }
+
+    & button[kind="primaryFormSubmit"] {
+        color: #fff !important;
+        background: #4f46e5 !important;
+    }
 }
 
 /* ---------- Карточки и панели ---------- */
@@ -1309,14 +1545,24 @@ def _persist_theme_to_query() -> None:
 
 
 def render_theme_toggle(*, key: str = THEME_SESSION_KEY) -> ThemeMode:
-    """Переключатель тёмной/светлой темы для сайдбара или страницы входа."""
+    """Переключатель тёмной и светлой темы."""
     st.toggle(
         "Светлая тема",
         key=key,
-        help="Переключить светлое и тёмное оформление.",
         on_change=_persist_theme_to_query,
     )
     return active_theme_mode()
+
+
+def render_sidebar_summary(title: str, rows: Sequence[tuple[str, str]]) -> None:
+    items = "".join(
+        f"<div><dt>{html.escape(label)}</dt><dd>{html.escape(value)}</dd></div>"
+        for label, value in rows
+    )
+    st.markdown(
+        f'<section class="sidebar-team-data"><h3>{html.escape(title)}</h3><dl>{items}</dl></section>',
+        unsafe_allow_html=True,
+    )
 
 
 def render_section_nav(labels: dict[str, str]) -> str | None:

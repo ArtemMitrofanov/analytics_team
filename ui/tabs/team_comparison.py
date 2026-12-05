@@ -15,6 +15,7 @@ from data.team_comparison import (
 )
 from data.workflow import READY_AT
 from ui.bento import render_plotly
+from ui.periods import period_date_input
 
 
 def render_team_comparison(
@@ -39,12 +40,8 @@ def render_team_comparison(
 
     first = min(item["earliest_event"].date() for item in with_data)
     last = max(item["latest_event"].date() for item in with_data)
-    period = st.date_input(
-        "Период готовности к релизу", (first, last), min_value=first, max_value=last,
-        key=f"comparison_period_{first}_{last}",
-    )
-    if len(period) != 2:
-        st.info("Выберите начало и конец периода.")
+    period = period_date_input("Период готовности к релизу", (first, last), key="comparison_period")
+    if period is None:
         return
     start, end = period
     st.caption(

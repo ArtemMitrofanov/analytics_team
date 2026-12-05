@@ -30,6 +30,7 @@ from ui.bento import (
     render_plotly,
     render_section_header,
 )
+from ui.periods import period_selectbox
 from utils.forecast import ForecastResult, forecast_series
 
 _QUALITY_LABELS = {
@@ -619,6 +620,7 @@ def render_dashboard_tab(
     *,
     data_months: Iterable[Any] | None = None,
     timings: dict[str, float] | None = None,
+    team_id: str | None = None,
 ) -> None:
     """Отрисовать вкладку «Дашборд» (админская, общекомандные данные)."""
     try:
@@ -665,6 +667,7 @@ def render_dashboard_tab(
 
     month_labels = [format_month(month) for month in all_months]
     month_by_label = dict(zip(month_labels, all_months))
+    period_key = f"dashboard_period_{team_id}" if team_id is not None else "dashboard_period"
 
     with st.container():
         glass_panel_marker()
@@ -678,18 +681,17 @@ def render_dashboard_tab(
             gap="medium",
         )
         with filter_col1:
-            start_label = st.selectbox(
+            start_label = period_selectbox(
                 "С месяца",
                 options=month_labels,
-                index=0,
-                key="dashboard_start_month",
+                key=f"{period_key}_start",
             )
         with filter_col2:
-            end_label = st.selectbox(
+            end_label = period_selectbox(
                 "По месяц",
                 options=month_labels,
                 index=len(month_labels) - 1,
-                key="dashboard_end_month",
+                key=f"{period_key}_end",
             )
         start = month_by_label[start_label]
         end = month_by_label[end_label]

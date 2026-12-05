@@ -17,10 +17,12 @@ import pandas as pd
 
 from config import (
     CREATION_SIZE_PROJECT, DEFAULT_DEDUCT_HOURS, DEFAULT_WORK_END, DEFAULT_WORK_START,
-    MONTH_NAMES_RU, TEAMS, is_msfo_team, team_display_label, uses_first_task_size,
+    TEAMS, is_msfo_team, team_display_label, uses_first_task_size,
 )
 from data.pipeline import PIPELINE_VERSION, process_all_tasks_cached
 from data.workflow import status_event_mask
+from ui.periods import period_selectbox, render_section_period
+from ui.team_admin import render_create_team, render_team_settings
 from ui.tabs.dashboard import render_dashboard_tab
 from ui.tabs.team_comparison import render_team_comparison
 from ui.tabs.overview import render_overview_tab
@@ -31,10 +33,10 @@ from ui.tabs.types import render_types_tab
 from ui.tabs.priorities import render_priorities_tab
 from ui.tabs.role_view import render_role_tab
 from ui.tabs.task_detail import render_task_detail_tab
-from ui.bento import inject_theme, render_section_nav, render_theme_toggle
+from ui.bento import inject_theme, render_section_nav, render_sidebar_summary, render_theme_toggle
 from db import (
     get_all_events, get_event_months, get_summary_stats, clear_database, get_db_fingerprint, get_dsn,
-    create_team, delete_team, get_team_display_names, get_teams, rename_team,
+    get_team_display_names, get_teams,
 )
 from auth import (
     render_login_page, render_user_info_sidebar
@@ -83,7 +85,10 @@ def run_streamlit_app():
         initial_sidebar_state="expanded",
     )
     inject_theme()
-    st.title("Комплексный процессный аудит")
+    title_col, theme_col = st.columns([5, 1], vertical_alignment="center")
+    title_col.title("Комплексный процессный аудит")
+    with theme_col:
+        render_theme_toggle()
 
     # --- АУТЕНТИФИКАЦИЯ (сразу после title) ---
     if not render_login_page():
@@ -93,10 +98,6 @@ def run_streamlit_app():
     user_role = st.session_state.user_role
     is_admin = user_role == "admin"
     database_key = sha256(get_dsn().encode()).hexdigest()
-
-    _, theme_col = st.columns([6, 1])
-    with theme_col:
-        render_theme_toggle()
 
     teams = get_teams()
     team_ids = get_available_team_ids(user_name, teams)
@@ -145,67 +146,29 @@ def run_streamlit_app():
             st.session_state.team_selector = preferred_team
         elif st.session_state.get("team_selector") not in team_ids:
             st.session_state.team_selector = team_ids[0] if team_ids else None
+        open_create = open_settings = False
+        if is_admin:
+            label_col, create_col, settings_col = st.columns([1.0, 0.25, 0.25], gap="small")
+            label_col.markdown('<span class="team-picker-label">Команда</span>', unsafe_allow_html=True)
+            open_create = create_col.button(
+                ":material/add: *Создать команду*", key="open_create_team", help="Создать команду",
+            )
+            open_settings = settings_col.button(
+                ":material/edit: *Управление командой*", key="open_team_settings",
+                help="Управление командой", disabled=st.session_state.team_selector is None,
+            )
         team_id = st.selectbox(
             "Команда", team_ids, index=None, format_func=team_names.__getitem__, key="team_selector",
-            disabled=not team_ids,
+            disabled=not team_ids, label_visibility="collapsed" if is_admin else "visible",
         )
         team_notice = st.session_state.pop("team_notice", None)
         if team_notice:
             st.success(team_notice)
         if is_admin:
-            with st.expander("Создать команду"):
-                with st.form("create_team"):
-                    name = st.text_input(
-                        "Название", max_chars=100,
-                        help="Если оставить пустым, подставится название из словаря или префикс.",
-                    )
-                    project = st.text_input("Префикс issue_id", placeholder="Finance", max_chars=100)
-                    subsystem = st.text_input(
-                        "Subsystem (необязательно)", placeholder="МСФО. п00272", max_chars=200,
-                    )
-                    submitted = st.form_submit_button("Создать")
-                if submitted:
-                    try:
-                        created_id = create_team(user_name, name, project, subsystem)
-                    except (ValueError, PermissionError) as exc:
-                        st.warning(str(exc))
-                    else:
-                        st.session_state.preferred_team = created_id
-                        st.session_state.team_notice = "Команда создана."
-                        st.session_state.main_nav = tab_labels["dashboard"]
-                        st.session_state.show_team_comparison = False
-                        st.rerun()
-        if is_admin and team_id is not None:
-            with st.expander("Управление командой"):
-                with st.form(f"rename_team_{team_id}", clear_on_submit=True):
-                    name = st.text_input("Название команды", value=display_names[team_id], max_chars=100)
-                    save_name = st.form_submit_button("Сохранить название")
-                if save_name:
-                    try:
-                        rename_team(user_name, team_id, name)
-                    except (ValueError, PermissionError) as exc:
-                        st.warning(str(exc))
-                    else:
-                        st.session_state.preferred_team = team_id
-                        st.session_state.team_notice = "Название сохранено."
-                        st.rerun()
-
-                with st.form(f"delete_team_{team_id}", clear_on_submit=True):
-                    confirmed = st.checkbox(f"Подтверждаю удаление команды «{team_names[team_id]}» и всех её данных")
-                    remove_team = st.form_submit_button("Удалить команду")
-                if remove_team:
-                    if not confirmed:
-                        st.warning("Подтвердите удаление команды и её данных.")
-                    else:
-                        try:
-                            deleted_rows = delete_team(user_name, team_id)
-                        except (ValueError, PermissionError) as exc:
-                            st.warning(str(exc))
-                        else:
-                            st.session_state.team_notice = (
-                                f"Команда «{team_names[team_id]}» удалена. Удалено строк: {deleted_rows:,}."
-                            )
-                            st.rerun()
+            if open_create:
+                render_create_team()
+            elif open_settings and team_id is not None:
+                render_team_settings(team_id, display_names[team_id], team_names[team_id])
         if can_compare and team_ids:
             if comparing:
                 next_navigation = {
@@ -264,83 +227,37 @@ def run_streamlit_app():
         months_started = perf_counter()
         periods_m = pd.PeriodIndex(get_event_months(team_id=team_id), freq="M")
         timings["event_months"] = perf_counter() - months_started
-        first_event, last_event = stats["earliest_event"], stats["latest_event"]
     else:
         full_raw_df = get_all_events(team_id=team_id)
         timestamps = full_raw_df["timestamp"]
-        periods_m = sorted(timestamps.dt.to_period("M").unique())
-        first_event, last_event = timestamps.min(), timestamps.max()
-
-    monthly_sprints_list = [
-        {
-            "period_name": f"{MONTH_NAMES_RU.get(p.month, str(p.month))} {p.year}",
-            "start_date": p.start_time.date(),
-            "end_date": p.end_time.date()
-        }
-        for p in periods_m
-    ]
-    sprint_lookup = {
-        f"Спринт: {item['period_name']}": (item["start_date"], item["end_date"])
-        for item in monthly_sprints_list
-    }
-
-    periods_q = sorted({month.asfreq("Q") for month in periods_m})
-    quarter_list = [
-        {
-            "period_name": f"Q{q.quarter} {q.year}",
-            "start_date": q.start_time.date(),
-            "end_date": q.end_time.date()
-        }
-        for q in periods_q
-    ]
-    quarter_lookup = {
-        f"Квартал: {item['period_name']}": (item["start_date"], item["end_date"])
-        for item in quarter_list
-    }
+        periods_m = pd.PeriodIndex(timestamps.dropna().dt.to_period("M").unique(), freq="M").sort_values()
 
     with content_col:
         st.header(team_name)
+        if selected_key != "dashboard":
+            period_controls = st.container()
 
     with st.sidebar:
-        period_mode = st.radio(
-            "Группировка периода:",
-            options=["Весь период", "По месяцам (Спринты)", "По кварталам", "Пользовательский диапазон"],
-            index=0,
-        )
-        if len(periods_m) == 0 or first_event is None or last_event is None:
-            start_date, end_date = None, None
-            sel_label = "Весь период"
-        elif period_mode == "По месяцам (Спринты)":
-            sel_label = st.selectbox("Выберите спринт:", options=list(sprint_lookup.keys()))
-            start_date, end_date = sprint_lookup[sel_label]
-        elif period_mode == "По кварталам":
-            sel_label = st.selectbox("Выберите квартал:", options=list(quarter_lookup.keys()))
-            start_date, end_date = quarter_lookup[sel_label]
-        elif period_mode == "Пользовательский диапазон":
-            min_d, max_d = first_event.date(), last_event.date()
-            d_range = st.date_input("Диапазон", value=(min_d, max_d))
-            start_date, end_date = d_range if isinstance(d_range, tuple) and len(d_range) == 2 else (min_d, max_d)
-            sel_label = f"{start_date} — {end_date}"
-        else:
-            start_date, end_date = first_event.date(), last_event.date()
-            sel_label = "Весь период"
-
-        st.markdown("---")
-        st.header("Параметры анализа")
-        work_start_h = st.number_input("Начало дня (час)", 0, 23, team.work_start, key=f"work_start_{team_id}")
-        work_end_h = st.number_input("Конец дня (час)", 0, 23, team.work_end, key=f"work_end_{team_id}")
-        deduct_hours = st.number_input("Обед + созвоны (часов)", 0.0, 8.0, team.deduct_hours, key=f"deduct_{team_id}")
+        with st.container():
+            st.markdown('<h3 class="sidebar-analysis-title">Параметры анализа</h3>', unsafe_allow_html=True)
+            work_start_h = st.number_input("Начало дня (час)", 0, 23, team.work_start, key=f"work_start_{team_id}")
+            work_end_h = st.number_input("Конец дня (час)", 0, 23, team.work_end, key=f"work_end_{team_id}")
+            deduct_hours = st.number_input("Обед + созвоны (часов)", 0.0, 8.0, team.deduct_hours, key=f"deduct_{team_id}")
         day_window = max(1.0, float(work_end_h - work_start_h))
         net_day_hours = max(1.0, day_window - deduct_hours)
         net_ratio = net_day_hours / day_window
 
-        st.markdown("---")
-        st.header("Данные команды")
-        st.metric("Загружено строк", f"{stats['total_rows']:,}")
-        st.metric("Уникальных задач", f"{stats['unique_tasks']:,}")
-        st.metric("Файлов загружено", f"{stats['loaded_files']:,}")
+        summary_rows = [
+            ("Строки", f"{stats['total_rows']:,}".replace(",", " ")),
+            ("Задачи", f"{stats['unique_tasks']:,}".replace(",", " ")),
+            ("Файлы", f"{stats['loaded_files']:,}".replace(",", " ")),
+        ]
         if stats['last_load']:
-            st.caption(f"Последняя загрузка: {stats['last_load']}")
+            last_load = pd.Timestamp(stats["last_load"])
+            if last_load.tzinfo is not None:
+                last_load = last_load.tz_convert("Asia/Yekaterinburg")
+            summary_rows.append(("Последняя загрузка", last_load.strftime("%d.%m.%Y %H:%M")))
+        render_sidebar_summary("Данные команды", summary_rows)
 
         if is_admin:
             if st.button("Очистить данные команды", type="secondary", key=f"clear_{team_id}"):
@@ -348,7 +265,7 @@ def run_streamlit_app():
                 st.success("Данные команды удалены")
                 st.rerun()
 
-    if is_admin:
+    if is_admin and selected_key == "dashboard":
         with content_col:
             import_message = st.session_state.pop("team_import_message", None)
             if import_message:
@@ -402,10 +319,32 @@ def run_streamlit_app():
 
     if len(periods_m) == 0:
         if is_admin:
-            st.info("База пуста. Загрузите CSV-файлы для начала анализа.")
+            if selected_key == "dashboard":
+                st.info("База пуста. Загрузите CSV-файлы для начала анализа.")
+            else:
+                st.info("База пуста. Откройте «Дашборд», чтобы загрузить CSV.")
         else:
             st.warning("Данных нет. Обратитесь к администратору для загрузки данных.")
         st.stop()
+
+    period = None
+    if selected_key != "dashboard":
+        bounds = timestamps.min().date(), timestamps.max().date()
+        period_key = f"period_{team_id}_{selected_key}"
+        with period_controls:
+            if selected_key == "detail":
+                with st.expander("Период активности"):
+                    period = render_section_period(periods_m, bounds, key=period_key)
+            else:
+                period = render_section_period(periods_m, bounds, key=period_key)
+                if selected_key == "periods":
+                    scale_col, _ = st.columns(2)
+                    with scale_col:
+                        compare_scale = period_selectbox(
+                            "Группировка", ["По месяцам", "По кварталам"], key=f"{period_key}_grouping",
+                        )
+                elif selected_key in {"overview", "estimates", "deadlines", "types", "priorities"}:
+                    st.caption("При выборе дат учитываются задачи, у которых менялся статус в этот период.")
 
     fingerprint_started = perf_counter()
     db_fingerprint = get_db_fingerprint(team_id=team_id)
@@ -430,7 +369,7 @@ def run_streamlit_app():
     if selected_key == "dashboard":
         dashboard_started = perf_counter()
         with content_col:
-            render_dashboard_tab(global_summary_df, data_months=periods_m, timings=timings)
+            render_dashboard_tab(global_summary_df, data_months=periods_m, timings=timings, team_id=team_id)
         timings["dashboard"] = perf_counter() - dashboard_started
         timings["total"] = perf_counter() - run_started
         cache_status = "miss" if "pipeline_events" in timings else "hit"
@@ -442,7 +381,8 @@ def run_streamlit_app():
     if "task_identifier" not in full_raw_df.columns:
         full_raw_df["task_identifier"] = full_raw_df["task_id"]
 
-    if period_mode == "Весь период":
+    start_date, end_date = period if period is not None else (None, None)
+    if period is None:
         active_tids = global_summary_df["Задача"].dropna().unique()
     else:
         active_events = full_raw_df[
@@ -452,8 +392,13 @@ def run_streamlit_app():
         ]
         active_tids = active_events["task_identifier"].dropna().unique()
 
-    # Сохраняем оригинальные active_tids для вкладки детализации (показать все задачи)
-    all_active_tids = active_tids.copy()
+    if selected_key == "periods":
+        with content_col:
+            render_periods_tab(
+                periods_m, global_summary_df, period=period, active_task_ids=active_tids,
+                quarterly=compare_scale == "По кварталам",
+            )
+        return
 
     summary_df = global_summary_df[global_summary_df["Задача"].isin(active_tids)].copy()
     qa_iter_df = all_qa_iters[all_qa_iters["Задача"].isin(active_tids)].copy() if not all_qa_iters.empty else all_qa_iters
@@ -464,9 +409,9 @@ def run_streamlit_app():
     reworks_df = all_reworks[all_reworks["Задача"].isin(active_tids)].copy() if not all_reworks.empty else all_reworks
     qa_wait_df = all_qa_waits[all_qa_waits["Задача"].isin(active_tids)].copy() if not all_qa_waits.empty else all_qa_waits
 
-    if summary_df.empty and selected_key != "qa":
+    if summary_df.empty and selected_key not in {"qa", "detail"}:
         with content_col:
-            st.warning(f"В выбранном периоде ({sel_label}) нет движения по статусам.")
+            st.warning("В выбранном периоде нет движения по статусам.")
     else:
         # Фильтруем данные по роли
         summary_df = filter_summary_by_role(summary_df, user_role, user_name)
@@ -477,9 +422,6 @@ def run_streamlit_app():
         with content_col:
             if selected_key == "overview":
                 render_overview_tab(summary_df, net_day_hours=net_day_hours)
-
-            elif selected_key == "periods":
-                render_periods_tab(monthly_sprints_list, quarter_list, full_raw_df, global_summary_df)
 
             elif selected_key == "estimates":
                 render_estimates_tab(
@@ -514,8 +456,8 @@ def run_streamlit_app():
                     net_day_hours=net_day_hours,
                     reworks_df=reworks_df,
                     role_key="qa",
-                    start_date=None if period_mode == "Весь период" else start_date,
-                    end_date=None if period_mode == "Весь период" else end_date,
+                    start_date=start_date,
+                    end_date=end_date,
                     work_start_h=work_start_h,
                     work_end_h=work_end_h,
                     net_ratio=net_ratio,
@@ -536,8 +478,8 @@ def run_streamlit_app():
                     actor_col_name="Разработчик",
                     net_day_hours=net_day_hours,
                     role_key="dev",
-                    start_date=None if period_mode == "Весь период" else start_date,
-                    end_date=None if period_mode == "Весь период" else end_date,
+                    start_date=start_date,
+                    end_date=end_date,
                     work_start_h=work_start_h,
                     work_end_h=work_end_h,
                     net_ratio=net_ratio,
@@ -560,8 +502,8 @@ def run_streamlit_app():
                     actor_col_name="Аналитик",
                     net_day_hours=net_day_hours,
                     role_key="an",
-                    start_date=None if period_mode == "Весь период" else start_date,
-                    end_date=None if period_mode == "Весь период" else end_date,
+                    start_date=start_date,
+                    end_date=end_date,
                     work_start_h=work_start_h,
                     work_end_h=work_end_h,
                     net_ratio=net_ratio,
@@ -572,7 +514,7 @@ def run_streamlit_app():
 
             elif selected_key == "detail":
                 # Для детализации используем global_summary_df и все задачи (не отфильтрованные по роли)
-                render_task_detail_tab(global_summary_df, all_active_tids)
+                render_task_detail_tab(global_summary_df, active_tids)
 
 
 if __name__ == "__main__":
