@@ -1385,6 +1385,116 @@ div[role="radiogroup"] label:has(input:checked) p {
 }
 [data-testid="stFileUploaderDropzone"]:hover { background: var(--bento-hover); }
 
+/* ---------- Импорт CSV ---------- */
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:first-child h2):has(
+    > [data-testid="column"]:last-child [data-testid="stPopover"]
+) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0.625rem 1rem;
+
+    & > [data-testid="column"] {
+        width: auto;
+        min-width: 0;
+    }
+
+    & h2 {
+        margin: 0;
+        padding: 0;
+        overflow-wrap: anywhere;
+    }
+
+    & [data-testid="stHeading"] [data-testid="stMarkdownContainer"] {
+        margin-bottom: 0;
+    }
+
+    & [data-testid="stPopover"] > [aria-haspopup="true"] > button {
+        min-height: 2.75rem;
+        border: 1px solid var(--bento-border);
+        border-radius: 0.85rem;
+        color: var(--bento-text);
+        background: var(--bento-surface-strong);
+
+        &:hover {
+            border-color: var(--bento-border-strong);
+            background: var(--bento-input-hover);
+        }
+
+        & p {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            white-space: nowrap;
+        }
+
+        & span[role="img"][aria-label$=" icon"] {
+            font-family: 'Material Symbols Rounded' !important;
+            font-size: 1.125rem;
+        }
+    }
+
+    @media (max-width: 700px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.375rem;
+    }
+}
+[data-testid="stPopoverBody"]:has([data-testid="stFileUploader"]) {
+    width: min(27rem, calc(100vw - 2rem));
+    min-width: 0 !important;
+    color: var(--bento-text);
+    background: var(--bento-popover) !important;
+    border: 1px solid var(--bento-border);
+    border-radius: 1rem;
+    box-shadow: var(--bento-shadow);
+
+    & > div {
+        color: var(--bento-text);
+        background: transparent !important;
+    }
+
+    & [data-testid="stForm"] {
+        padding: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+
+    & [data-testid="stFileUploaderDropzone"] {
+        border-color: var(--bento-border-strong);
+        background: var(--bento-input) !important;
+        transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    & [data-testid="stFileUploaderDropzone"]:is(:hover, :focus-within) {
+        border-color: var(--bento-accent-2);
+        background: var(--bento-hover) !important;
+    }
+
+    & [data-testid="stFileUploaderDropzone"] button,
+    & [data-testid="stFileUploaderDropzone"] button * {
+        color: var(--bento-text) !important;
+    }
+
+    & [data-testid="stFileUploaderDropzone"] button {
+        background: var(--bento-surface-strong) !important;
+        border-color: var(--bento-border);
+    }
+
+    & [data-testid="stFileUploaderFile"] {
+        animation: bento-rise 180ms ease-out both;
+    }
+
+    & :is([data-testid="stFileUploaderFileName"], [data-testid="stSpinner"] p, [data-testid="stAlert"] p) {
+        color: var(--bento-text);
+    }
+
+    & button[kind="primaryFormSubmit"] {
+        color: #fff !important;
+        background: #4f46e5 !important;
+    }
+}
+
 /* ---------- Скроллбар и анимации ---------- */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -1413,7 +1523,8 @@ div[role="radiogroup"] label:has(input:checked) p {
 @media (prefers-reduced-motion: reduce) {
     .bento-kpi, .bento-hero, .glass-card, .bento-panel,
     [role="radiogroup"][aria-label="Разделы"] :is(label, em),
-    [data-testid="stHorizontalBlock"]:has(> [data-testid="column"] [aria-label="Разделы"]) {
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="column"] [aria-label="Разделы"]),
+    [data-testid="stPopoverBody"] :is([data-testid="stFileUploaderDropzone"], [data-testid="stFileUploaderFile"]) {
         animation: none !important;
         transition: none !important;
     }
@@ -1427,6 +1538,23 @@ _LIGHT_CSS = """
 .stApp { color-scheme: light; }
 .stApp:has(.bento-kpi) {
     --bento-mesh: linear-gradient(155deg, #f8f6f1, #eeece6);
+}
+
+[data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label {
+    background: #edf0f3;
+    border: 1px solid #a4afbb;
+
+    &:hover {
+        background: #e0e6ed;
+        border-color: #8392a3;
+    }
+
+    &::after {
+        inline-size: 0.65rem;
+        block-size: 0.65rem;
+        border-width: 2px;
+        border-color: var(--bento-text);
+    }
 }
 
 /* BaseWeb-поля: внутренний контейнер в тёмной теме остаётся тёмным. */

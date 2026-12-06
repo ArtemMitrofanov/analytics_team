@@ -232,10 +232,23 @@ def run_streamlit_app():
         timestamps = full_raw_df["timestamp"]
         periods_m = pd.PeriodIndex(timestamps.dropna().dt.to_period("M").unique(), freq="M").sort_values()
 
+    show_upload = is_admin and selected_key == "dashboard"
     with content_col:
-        st.header(team_name)
-        if selected_key != "dashboard":
-            period_controls = st.container()
+        if show_upload:
+            team_col, upload_col = st.columns([4, 1], vertical_alignment="center")
+            team_col.header(team_name)
+            upload_panel = upload_col.popover(":material/upload: Загрузить CSV")
+            with upload_panel, st.form(f"upload_{team_id}", clear_on_submit=True):
+                uploaded_files = st.file_uploader(
+                    "CSV-файлы журнала задач", type=["csv"], accept_multiple_files=True,
+                )
+                submitted = st.form_submit_button("Загрузить в команду", type="primary")
+            if submitted and not uploaded_files:
+                upload_panel.info("Выберите хотя бы один CSV-файл.")
+        else:
+            st.header(team_name)
+            if selected_key != "dashboard":
+                period_controls = st.container()
 
     with st.sidebar:
         with st.container():
@@ -265,25 +278,18 @@ def run_streamlit_app():
                 st.success("Данные команды удалены")
                 st.rerun()
 
-    if is_admin and selected_key == "dashboard":
+    if show_upload:
         with content_col:
             import_message = st.session_state.pop("team_import_message", None)
             if import_message:
                 added, errors, warnings = import_message
-                if added or not (errors or warnings):
-                    st.success(f"Добавлено строк: {added}")
+                st.success(f"Добавлено строк: {added}")
                 for error in errors:
                     st.error(error)
                 for warning in warnings:
                     st.warning(warning)
-            with st.expander(f"Загрузка CSV · {team_name}"):
-                with st.form(f"upload_{team_id}", clear_on_submit=True):
-                    uploaded_files = st.file_uploader(
-                        "CSV-файлы журнала задач", type=["csv"], accept_multiple_files=True,
-                    )
-                    submitted = st.form_submit_button("Загрузить в команду")
-
-            if submitted and uploaded_files:
+        if submitted and uploaded_files:
+            with upload_panel, st.spinner("Импортируем CSV…"):
                 errors = []
                 warnings = []
                 added = 0
@@ -314,8 +320,15 @@ def run_streamlit_app():
                         )
                     except WrongTeamImport as exc:
                         warnings.append(f"{file.name}: {exc}")
+            if added:
                 st.session_state["team_import_message"] = (added, errors, warnings)
                 st.rerun()
+            for error in errors:
+                upload_panel.error(error)
+            for warning in warnings:
+                upload_panel.warning(warning)
+            if not (errors or warnings):
+                upload_panel.info("Новые строки не добавлены.")
 
     if len(periods_m) == 0:
         if is_admin:
