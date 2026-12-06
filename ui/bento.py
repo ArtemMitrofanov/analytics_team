@@ -1320,7 +1320,7 @@ div[role="radiogroup"] label:has(input:checked) p {
         backdrop-filter: blur(12px);
     }
 
-    & > [data-testid="column"]:first-child [data-testid="element-container"]:has(> .stCheckbox) {
+    & > [data-testid="column"]:first-child [data-testid="stVerticalBlock"]:has(> [data-testid="element-container"] > .stCheckbox) {
         display: none;
     }
 }
@@ -1375,7 +1375,7 @@ div[role="radiogroup"] label:has(input:checked) p {
             box-shadow: none;
             backdrop-filter: none;
 
-            & [data-testid="element-container"]:has(> .stCheckbox) {
+            & [data-testid="stVerticalBlock"]:has(> [data-testid="element-container"] > .stCheckbox) {
                 display: block;
                 padding-block-start: 0.5rem;
                 border-block-start: 1px solid var(--bento-border);
@@ -1820,6 +1820,11 @@ def render_sidebar_summary(title: str, rows: Sequence[tuple[str, str]]) -> None:
     )
 
 
+@st.fragment
+def _render_section_nav_toggle() -> None:
+    st.checkbox("Компактное меню разделов", key="compact_main_nav")
+
+
 def render_section_nav(labels: dict[str, str]) -> str | None:
     """Показать навигацию по доступным разделам с текстовыми метками."""
     formatted = {
@@ -1834,7 +1839,7 @@ def render_section_nav(labels: dict[str, str]) -> str | None:
         label_visibility="collapsed",
         format_func=formatted.__getitem__,
     )
-    st.checkbox("Компактное меню разделов", key="compact_main_nav")
+    _render_section_nav_toggle()
     return selected
 
 
