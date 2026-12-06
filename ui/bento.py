@@ -1138,6 +1138,19 @@ hr {
     box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18) !important;
 }
 [data-baseweb="select"] svg { fill: var(--bento-muted); }
+.stSelectbox [data-baseweb="select"] > div {
+    min-height: 2.75rem;
+    background: var(--bento-surface-strong) !important;
+}
+.stSelectbox [data-baseweb="select"] > div:hover {
+    border-color: var(--bento-border-strong) !important;
+}
+.stSelectbox [data-baseweb="select"] > div:has(input:is(:focus, [aria-expanded="true"])) {
+    border-color: var(--bento-accent-2) !important;
+}
+.stSelectbox [data-baseweb="select"] svg {
+    fill: var(--bento-text);
+}
 [data-testid="stWidgetLabel"] p {
     color: var(--bento-muted) !important;
     font-size: 0.76rem !important;
@@ -1159,6 +1172,57 @@ hr {
 }
 [data-baseweb="popover"] li:hover {
     background: var(--bento-hover) !important;
+}
+[data-baseweb="popover"]:has([data-testid="stVirtualDropdown"]) {
+    background: transparent !important;
+
+    & > div {
+        background: transparent !important;
+    }
+}
+[data-testid="stVirtualDropdown"] [role="option"] {
+    /* Виртуальный список Streamlit размещает пункты с шагом 40 px. */
+    height: 40px !important;
+    font-size: 0.875rem;
+
+    & > [data-testid="stTooltipHoverTarget"] {
+        flex: 1;
+        min-width: 0;
+    }
+
+    & > [data-testid="stTooltipHoverTarget"] > div > div {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.15;
+    }
+}
+[data-testid="stVirtualDropdown"] [role="option"][aria-selected="true"] {
+    background: var(--bento-nav-selected) !important;
+    font-weight: 650;
+}
+[data-testid="stVirtualDropdown"] [role="option"][aria-selected="true"]:hover {
+    box-shadow: inset 0 0 0 1px var(--bento-border-strong);
+}
+
+/* Поля месяцев и соседние параметры перестраиваются по ширине панели дашборда. */
+[data-testid="stHorizontalBlock"]:has(
+    > [data-testid="column"]:first-child [role="combobox"][aria-label$=". С месяца"]
+) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+    gap: 1rem;
+
+    & > [data-testid="column"] {
+        width: auto;
+        min-width: 0;
+    }
+
+    & :is(.stSelectbox, .stSlider) {
+        width: 100% !important;
+    }
 }
 
 /* ---------- Табы, радио, экспандеры ---------- */
