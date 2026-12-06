@@ -14,16 +14,20 @@ from ui.periods import render_section_period
 
 section = st.radio("Section", ["overview", "qa"], key="section")
 team = st.radio("Team", ["first", "second"], key="team")
-period = render_section_period(
+period, quarterly = render_section_period(
     pd.period_range("2026-01", "2026-04", freq="M"),
     (date(2026, 1, 1), date(2026, 4, 30)),
     key=f"{team}_{section}",
+    with_grouping=section == "overview",
 )
+st.write(str(quarterly))
 st.write(str(period))
 """,
         encoding="utf-8",
     )
     app = AppTest.from_file(str(script)).run()
+    app.selectbox(key="first_overview_grouping").select("По кварталам").run()
+    assert app.markdown[-2].value == "True"
     app.selectbox(key="first_overview_mode").select("Месяц").run()
     app.selectbox(key="first_overview_month").select(pd.Period("2026-02", freq="M")).run()
     assert not app.exception
@@ -32,6 +36,7 @@ st.write(str(period))
     app.selectbox(key="first_overview_month").select(pd.Period("2026-03", freq="M"))
     app.radio(key="section").set_value("qa").run()
     assert app.selectbox(key="first_qa_mode").value == "Вся история"
+    assert [widget.label for widget in app.selectbox] == ["Период"]
     app.selectbox(key="first_qa_mode").select("Свой диапазон").run()
     app.date_input(key="first_qa_range").set_value((date(2026, 4, 2),)).run()
     assert app.info[0].value == "Выберите начальную и конечную даты."
@@ -48,6 +53,7 @@ st.write(str(period))
     app.radio(key="section").set_value("overview").run()
     assert app.selectbox(key="first_overview_mode").value == "Месяц"
     assert str(app.selectbox(key="first_overview_month").value) == "2026-03"
+    assert app.selectbox(key="first_overview_grouping").value == "По кварталам"
 
 
 def test_dynamics_clips_quarters_to_the_selected_dates(tmp_path):

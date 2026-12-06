@@ -21,7 +21,7 @@ from config import (
 )
 from data.pipeline import PIPELINE_VERSION, process_all_tasks_cached
 from data.workflow import status_event_mask
-from ui.periods import period_selectbox, render_section_period
+from ui.periods import render_section_period
 from ui.team_admin import render_create_team, render_team_settings
 from ui.tabs.dashboard import render_dashboard_tab
 from ui.tabs.team_comparison import render_team_comparison
@@ -86,7 +86,7 @@ def run_streamlit_app():
     )
     inject_theme()
     title_col, theme_col = st.columns([5, 1], vertical_alignment="center")
-    title_col.title("Комплексный процессный аудит")
+    title_col.title("Комплексная оценка")
     with theme_col:
         render_theme_toggle()
 
@@ -347,16 +347,12 @@ def run_streamlit_app():
         with period_controls:
             if selected_key == "detail":
                 with st.expander("Период активности"):
-                    period = render_section_period(periods_m, bounds, key=period_key)
+                    period, _ = render_section_period(periods_m, bounds, key=period_key)
             else:
-                period = render_section_period(periods_m, bounds, key=period_key)
-                if selected_key == "periods":
-                    scale_col, _ = st.columns(2)
-                    with scale_col:
-                        compare_scale = period_selectbox(
-                            "Группировка", ["По месяцам", "По кварталам"], key=f"{period_key}_grouping",
-                        )
-                elif selected_key in {"overview", "estimates", "deadlines", "types", "priorities"}:
+                period, quarterly = render_section_period(
+                    periods_m, bounds, key=period_key, with_grouping=selected_key == "periods",
+                )
+                if selected_key in {"overview", "estimates", "deadlines", "types", "priorities"}:
                     st.caption("При выборе дат учитываются задачи, у которых менялся статус в этот период.")
 
     fingerprint_started = perf_counter()
@@ -409,7 +405,7 @@ def run_streamlit_app():
         with content_col:
             render_periods_tab(
                 periods_m, global_summary_df, period=period, active_task_ids=active_tids,
-                quarterly=compare_scale == "По кварталам",
+                quarterly=quarterly,
             )
         return
 

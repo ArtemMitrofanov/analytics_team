@@ -54,20 +54,32 @@ def period_date_input(label: str, bounds: DateRange, *, key: str) -> DateRange |
     return period[0], period[1]
 
 
-def render_section_period(months: pd.PeriodIndex, bounds: DateRange, *, key: str) -> DateRange | None:
-    mode_col, range_col = st.columns(2)
-    with mode_col:
+def render_section_period(
+    months: pd.PeriodIndex, bounds: DateRange, *, key: str, with_grouping: bool = False,
+) -> tuple[DateRange | None, bool]:
+    columns = st.columns(3 if with_grouping else 2)
+    with columns[0]:
         mode = period_selectbox(
             "Период", ["Вся история", "Месяц", "Квартал", "Свой диапазон"], key=f"{key}_mode",
         )
-    with range_col:
-        if mode == "Вся история":
-            return None
+
+    quarterly = False
+    if with_grouping:
+        with columns[1]:
+            grouping = period_selectbox(
+                "Группировка", ["По месяцам", "По кварталам"], key=f"{key}_grouping",
+            )
+            quarterly = grouping == "По кварталам"
+
+    if mode == "Вся история":
+        return None, quarterly
+
+    with columns[-1]:
         if mode == "Свой диапазон":
             selected = period_date_input("Диапазон дат", bounds, key=f"{key}_range")
             if selected is None:
                 st.stop()
-            return selected
+            return selected, quarterly
         if mode == "Месяц":
             selected_period = period_selectbox(
                 "Месяц", list(months), key=f"{key}_month",
@@ -78,4 +90,4 @@ def render_section_period(months: pd.PeriodIndex, bounds: DateRange, *, key: str
                 "Квартал", list(months.asfreq("Q").unique()), key=f"{key}_quarter",
                 format_func=lambda quarter: f"Q{quarter.quarter} {quarter.year}",
             )
-        return selected_period.start_time.date(), selected_period.end_time.date()
+        return (selected_period.start_time.date(), selected_period.end_time.date()), quarterly

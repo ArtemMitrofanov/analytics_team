@@ -1225,6 +1225,31 @@ hr {
     }
 }
 
+[data-testid="stHorizontalBlock"]:has(
+    > [data-testid="column"]:first-child [role="combobox"]:is([aria-label="Период"], [aria-label$=". Период"])
+) {
+    flex-wrap: wrap;
+
+    & > [data-testid="column"] {
+        flex: 0 1 14rem;
+        min-width: 0;
+    }
+
+    & > [data-testid="column"]:not(:has(.stSelectbox, .stDateInput)) {
+        display: none;
+    }
+
+    & :is(.stSelectbox, .stDateInput) {
+        width: 100% !important;
+    }
+
+    @media (max-width: 700px) {
+        & > [data-testid="column"] {
+            flex-basis: 100%;
+        }
+    }
+}
+
 /* ---------- Табы, радио, экспандеры ---------- */
 .stTabs [data-baseweb="tab-list"] {
     gap: 0.3rem;
@@ -1342,8 +1367,28 @@ div[role="radiogroup"] label:has(input:checked) p {
         grid-template-columns: var(--section-nav-width) minmax(0, 1fr);
         transition: grid-template-columns 200ms ease-out;
 
-        & > [data-testid="column"]:first-child [data-testid="element-container"]:has(> .stCheckbox) {
-            display: block;
+        & > [data-testid="column"]:first-child {
+            border: 0;
+            border-inline-end: 1px solid var(--bento-border);
+            border-radius: 0;
+            background: var(--bento-surface-soft);
+            box-shadow: none;
+            backdrop-filter: none;
+
+            & [data-testid="element-container"]:has(> .stCheckbox) {
+                display: block;
+                padding-block-start: 0.5rem;
+                border-block-start: 1px solid var(--bento-border);
+            }
+        }
+
+        & [aria-label="Разделы"] label {
+            min-height: 3.125rem;
+            border-radius: 0.4rem;
+        }
+
+        & [aria-label="Разделы"] label:has(input:checked) {
+            box-shadow: inset 3px 0 var(--bento-accent);
         }
 
         &:has(> [data-testid="column"]:first-child .stCheckbox input:checked) {
@@ -1380,6 +1425,7 @@ div[role="radiogroup"] label:has(input:checked) p {
     }
 
     [data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1408,6 +1454,23 @@ div[role="radiogroup"] label:has(input:checked) p {
     }
     [data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label:has(input:checked)::after {
         transform: rotate(225deg);
+    }
+    [data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label:is(:hover, :has(input:focus-visible))::before {
+        content: var(--section-nav-toggle-hint, "Свернуть меню");
+        position: absolute;
+        z-index: 2;
+        inset-inline-start: calc(100% + 0.5rem);
+        padding: 0.45rem 0.65rem;
+        border: 1px solid var(--bento-border);
+        border-radius: 0.5rem;
+        background: var(--bento-popover);
+        color: var(--bento-text);
+        font-size: 0.875rem;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+    [data-testid="column"]:has([aria-label="Разделы"]) .stCheckbox label:has(input:checked) {
+        --section-nav-toggle-hint: "Развернуть меню";
     }
 }
 @media (max-width: 999px), (hover: none), (pointer: coarse) {
@@ -1763,8 +1826,7 @@ def render_section_nav(labels: dict[str, str]) -> str | None:
         label: f":material/{_SECTION_ICONS[section]}: *{label}*"
         for section, label in labels.items()
     }
-    st.checkbox("Компактное меню разделов", key="compact_main_nav")
-    return st.radio(
+    selected = st.radio(
         "Разделы",
         options=list(formatted),
         index=None,
@@ -1772,6 +1834,8 @@ def render_section_nav(labels: dict[str, str]) -> str | None:
         label_visibility="collapsed",
         format_func=formatted.__getitem__,
     )
+    st.checkbox("Компактное меню разделов", key="compact_main_nav")
+    return selected
 
 
 def glass_panel_marker() -> None:
