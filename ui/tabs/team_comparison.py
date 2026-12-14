@@ -17,6 +17,8 @@ from data.workflow import READY_AT
 from ui.bento import render_plotly
 from ui.periods import period_date_input
 
+READY_COUNT_LABEL = "Задач готово к релизу"
+
 
 def render_team_comparison(
     teams: dict[str, str],
@@ -24,7 +26,7 @@ def render_team_comparison(
     get_summary: Callable[[str], pd.DataFrame],
     get_months: Callable[[str], list[date]],
 ) -> None:
-    st.subheader("Сравнение команд")
+    st.subheader("Сравнение команд по задачам, готовым к релизу")
     selected = st.multiselect(
         "Команды", list(teams), default=list(teams), format_func=teams.__getitem__
     )
@@ -77,11 +79,16 @@ def render_team_comparison(
         metric: st.column_config.NumberColumn(format="%d" if metric == COUNT_METRIC else "%.2f")
         for metric in METRICS
     }
+    formats[COUNT_METRIC] = st.column_config.NumberColumn(READY_COUNT_LABEL, format="%d")
     st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True, column_config=formats)
-    with st.expander("Количество задач в расчёте"):
-        st.dataframe(pd.DataFrame(count_rows), use_container_width=True, hide_index=True)
+    with st.expander("Размер выборки по каждой метрике"):
+        counts = pd.DataFrame(count_rows).rename(columns={COUNT_METRIC: READY_COUNT_LABEL})
+        st.dataframe(counts, use_container_width=True, hide_index=True)
 
-    metric = st.selectbox("Метрика на графике", METRICS)
+    metric = st.selectbox(
+        "Метрика на графике", METRICS,
+        format_func=lambda metric: READY_COUNT_LABEL if metric == COUNT_METRIC else metric,
+    )
     rows = []
     for team_id, tasks in completed.items():
         by_month = (
@@ -108,6 +115,6 @@ def render_team_comparison(
     }.get(metric, "раб. дни")
     figure = px.line(
         pd.DataFrame(rows), x="Месяц", y="Значение", color="Команда", markers=True,
-        hover_data=["Задач"], labels={"Значение": unit},
+        hover_data=["Задач"], labels={"Значение": unit, "Месяц": "Месяц готовности к релизу"},
     )
     render_plotly(figure, key="team_comparison_chart", height=430)

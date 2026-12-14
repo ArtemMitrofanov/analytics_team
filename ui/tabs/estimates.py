@@ -8,10 +8,10 @@ from utils.stats import calc_stats
 
 
 def _render_overall_calibration(summary_df: pd.DataFrame) -> None:
-    st.markdown("#### Калибровка T-Shirt размеров фактическими днями")
+    st.markdown("#### Завершенные задачи по сторпоинтам")
     st.caption(
-        "Ориентиры для всей задачи по первой оценке Size. Суммируем рабочие дни "
-        "активной аналитики, разработки и тестирования по завершённым задачам."
+        "Учитываются завершённые задачи с первой оценкой XS–XL и чистой работой больше 0 дней. "
+        "Чистая работа включает активную аналитику, разработку и тестирование."
     )
     completed = summary_df.loc[summary_df["finished_at"].notna()]
     rows = []
@@ -52,8 +52,11 @@ def render_estimates_tab(
         if "task_size_changes" in summary_df.columns:
             columns = {"task_size": "Первая оценка", "task_size_changes": "Изменений оценки"}
             _render_overall_calibration(summary_df)
-            st.markdown("#### Реестр оценок по задачам")
-            st.caption("Основная оценка — первое непустое значение Size. В счётчик входят смены размера.")
+            st.markdown("#### Общий список задач с оценкой")
+            st.caption(
+                "В списке есть завершённые и незавершённые задачи. Первая оценка — первое непустое "
+                "значение Size. У задач без оценки поле пустое. В счётчик входят смены размера."
+            )
         else:
             st.caption("Размер задачи берётся из поля Size при создании задачи.")
         st.dataframe(
@@ -63,8 +66,11 @@ def render_estimates_tab(
         )
         return
 
-    st.subheader("Анализ точности и калибровка оценок задач")
-    st.caption("Сопоставление плановых и фактических размеров (XS, S, M, L, XL) и калибровка фактическими рабочими днями")
+    st.subheader("Сопоставление плановых и фактических оценок")
+    st.caption(
+        "В выборку входят завершённые и незавершённые задачи. "
+        "Совпадения и отклонения считаются по задачам, у которых есть обе оценки XS–XL для этапа."
+    )
 
     est_df = summary_df.copy()
     palette = bento_palette(active_theme_mode())
@@ -92,13 +98,14 @@ def render_estimates_tab(
     avg_acc = sum(acc_parts) / len(acc_parts) if acc_parts else 0.0
     avg_under = sum(under_parts) / len(under_parts) if under_parts else 0.0
 
-    e1.metric("Точность эстимации (План=Факт)", f"{avg_acc:.1f}%")
+    e1.metric("Совпадение плана и факта", f"{avg_acc:.1f}%")
     e2.metric("Недооценка сложности (Факт > План)", f"{avg_under:.1f}%", delta_color="inverse")
-    e3.metric("Задач с оценкой разработки", f"{tot_d} шт")
-    e4.metric("Задач с оценкой QA", f"{tot_q} шт")
+    e3.metric("Задач с обеими оценками разработки", f"{tot_d} шт")
+    e4.metric("Задач с обеими оценками QA", f"{tot_q} шт")
 
     st.markdown("---")
-    st.markdown("#### 1. Калибровка T-Shirt размеров фактическими днями")
+    st.markdown("#### Время работы по фактическим размерам задач")
+    st.caption("Количество включает все задачи с указанным фактическим размером. Статистика в днях учитывает только положительное время работы на этапе.")
 
     est_role_qa, est_role_dev, est_role_an = st.tabs([
         "Тестирование",
@@ -125,7 +132,7 @@ def render_estimates_tab(
             })
         cal_df = pd.DataFrame(cal_rows)
         with col_tbl:
-            st.markdown(f"**Эталонные ориентиры {role_name} (по фактическому размеру):**")
+            st.markdown(f"**Статистика по фактическим размерам ({role_name})**")
             st.dataframe(cal_df, use_container_width=True, hide_index=True)
 
         with col_chart:
@@ -194,7 +201,7 @@ def render_estimates_tab(
         render_calibration("Аналитики", "an_plan", "an_fact", "В аналитике (д.)", est_df, an_iter_df, team.analytics, "Аналитик")
 
     st.markdown("---")
-    st.markdown("#### 2. Реестр оценок по задачам")
+    st.markdown("#### Список задач и их оценок")
 
     filter_mismatch = st.checkbox("Показать только задачи с несовпадением Плана и Факта", value=False)
 

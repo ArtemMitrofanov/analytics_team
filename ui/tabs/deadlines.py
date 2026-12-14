@@ -3,12 +3,21 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from data.workflow import RELEASED_AT
 from ui.bento import active_theme_mode, bento_palette, render_plotly
 
 
 def render_deadlines_tab(summary_df: pd.DataFrame):
-    st.subheader("Контроль выполнения обязательств и дедлайнов (SLA)")
-    st.caption("Анализ соблюдения сроков заказчика, частоты переносов дедлайнов и просрочек")
+    finance = RELEASED_AT in summary_df.columns
+    done_label = "Готово к релизу в срок" if finance else "Завершено в срок"
+    st.subheader("Дедлайны заказчика (SLA)")
+    overdue_scope = (
+        "Просрочка включает задачи, подготовленные к релизу после дедлайна, "
+        "и задачи с истёкшим дедлайном без даты готовности."
+        if finance else
+        "Просрочка включает завершённые с опозданием и незавершённые с истёкшим дедлайном."
+    )
+    st.caption(f"Доли рассчитаны от всех задач с дедлайном. {overdue_scope}")
     palette = bento_palette(active_theme_mode())
 
     if "has_deadline" not in summary_df.columns:
@@ -31,10 +40,10 @@ def render_deadlines_tab(summary_df: pd.DataFrame):
         max_slippage = shifted_tasks["deadline_slippage_days"].max() if not shifted_tasks.empty else 0.0
 
         dl1, dl2, dl3, dl4 = st.columns(4)
-        dl1.metric("Сдано в срок", f"{on_time_pct:.1f}%", f"{len(on_time_tasks)} из {total_with_dl} задач")
+        dl1.metric(done_label, f"{on_time_pct:.1f}%", f"{len(on_time_tasks)} из {total_with_dl} задач")
         dl2.metric("Просрочено", f"{overdue_pct:.1f}%", f"{len(overdue_tasks)} задач", delta_color="inverse")
         dl3.metric("Задач с переносом срока", f"{shifted_pct:.1f}%", f"{len(shifted_tasks)} тикетов", delta_color="inverse")
-        dl4.metric("Средний сдвиг дедлайна", f"{avg_slippage:.1f} д.", f"Макс: {max_slippage} д.")
+        dl4.metric("Средний сдвиг по задачам с переносом", f"{avg_slippage:.1f} д.", f"Макс: {max_slippage} д.")
 
         st.markdown("---")
         c_dl_pie, c_dl_bar = st.columns(2)
@@ -91,8 +100,9 @@ def render_deadlines_tab(summary_df: pd.DataFrame):
 
         display_dl_df["Первый дедлайн"] = pd.to_datetime(display_dl_df["first_deadline"]).dt.strftime("%d.%m.%Y")
         display_dl_df["Финальный дедлайн"] = pd.to_datetime(display_dl_df["final_deadline"]).dt.strftime("%d.%m.%Y")
-        display_dl_df["Дата завершения"] = display_dl_df["finished_at"].apply(
-            lambda d: pd.to_datetime(d).strftime("%d.%m.%Y %H:%M") if pd.notna(d) else "В процессе"
+        completion_column = "Дата готовности к релизу" if finance else "Дата завершения"
+        display_dl_df[completion_column] = display_dl_df["finished_at"].apply(
+            lambda d: pd.to_datetime(d).strftime("%d.%m.%Y %H:%M") if pd.notna(d) else "—"
         )
 
         display_dl_df = display_dl_df.rename(columns={
@@ -105,7 +115,7 @@ def render_deadlines_tab(summary_df: pd.DataFrame):
 
         rename_dl_cols = [
             "Задача", "Размер", "Первый дедлайн", "Финальный дедлайн",
-            "Переносов (раз)", "Сдвиг (дней)", "Дата завершения",
+            "Переносов (раз)", "Сдвиг (дней)", completion_column,
             "Статус SLA", "Отклонение (дней)", "Полный Lead Time (д.)"
         ]
         valid_cols = [c for c in rename_dl_cols if c in display_dl_df.columns]

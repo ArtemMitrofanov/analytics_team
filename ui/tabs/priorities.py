@@ -8,8 +8,11 @@ from utils.stats import calc_stats
 
 
 def render_priorities_tab(summary_df: pd.DataFrame):
-    st.subheader("Влияние приоритета на прохождение очереди и Lead Time")
-    st.caption("Проверка дисциплины очередей: насколько быстрее берутся в работу высокоприоритетные задачи")
+    st.subheader("Время ожидания и прохождения этапов по приоритетам")
+    st.caption(
+        "В выборку входят завершённые и незавершённые задачи. "
+        "Средние и P85 рассчитаны по положительным значениям каждой метрики."
+    )
     palette = bento_palette(active_theme_mode())
 
     prio_df = summary_df.copy()
@@ -44,7 +47,7 @@ def render_priorities_tab(summary_df: pd.DataFrame):
         })
 
     prio_stat_table = pd.DataFrame(prio_stat_rows)
-    st.markdown("#### 1. Сводная статистика очередей по приоритетам")
+    st.markdown("#### Статистика времени и эффективности потока по приоритетам")
     st.dataframe(prio_stat_table, use_container_width=True, hide_index=True)
 
     st.markdown("---")
@@ -77,7 +80,7 @@ def render_priorities_tab(summary_df: pd.DataFrame):
         render_plotly(fig_prio_flow, key="chart_priorities_flow_bar")
 
     st.markdown("---")
-    st.markdown("#### 2. Реестр задач с анализом очередей по приоритетам")
+    st.markdown("#### Список задач с приоритетами и временем ожидания")
 
     c_pflt1, c_pflt2 = st.columns([1, 1])
     with c_pflt1:

@@ -2,6 +2,7 @@
 from typing import List, Optional
 import pandas as pd
 import streamlit as st
+from data.workflow import RELEASED_AT
 from config import DEFAULT_TEAM_ID
 from utils.stats import calc_stats
 from ui.components import render_searchable_log
@@ -122,7 +123,8 @@ def render_role_tab(
 
             render_qa_queue(queue_events, start_date, end_date, team_id=queue_team_id)
             st.markdown("---")
-        st.markdown("##### Сводная таблица по задачам (в днях)")
+        st.markdown("##### Задачи с активностью на этапе")
+        st.caption("Таблица включает завершённые и незавершённые задачи с зафиксированной работой, ожиданием или ревью.")
         if wait_col and rev_col and rev_col in summary_p.columns:
             table_cols_ext = list(table_cols)
             for extra in (wait_col, rev_col):
@@ -145,8 +147,14 @@ def render_role_tab(
             finished_in_period = global_summary_df[in_period]
             finished_with_work = finished_in_period[finished_in_period.get(work_status_col, 0) > 0]
             st.markdown("---")
-            st.markdown(f"##### Завершённые в периоде задачи с работой {role_title} > 0")
-            st.caption(f"Всего завершено в периоде: {len(finished_in_period)} | С работой {role_title} > 0: {len(finished_with_work)}")
+            finance = RELEASED_AT in global_summary_df.columns
+            task_group = "Задачи, готовые к релизу в периоде" if finance else "Задачи, завершённые в периоде"
+            completion_column = "Дата готовности к релизу" if finance else "Дата завершения"
+            st.markdown(f"##### {task_group} с работой на этапе")
+            st.caption(
+                f"Всего в периоде — {len(finished_in_period)}. "
+                f"Из них с положительным временем работы на этапе — {len(finished_with_work)}."
+            )
             if not finished_with_work.empty:
                 executor_map = {}
                 if not iter_p.empty and actor_col_name in iter_p.columns:
@@ -180,9 +188,10 @@ def render_role_tab(
                     display_df[display_cols].sort_values("finished_at"),
                     use_container_width=True,
                     hide_index=True,
+                    column_config={"finished_at": st.column_config.DatetimeColumn(completion_column)},
                 )
             else:
-                st.info(f"Нет завершённых в периоде задач с работой {role_title} > 0.")
+                st.info("В этой выборке нет задач с положительным временем работы на этапе.")
 
     with sub_tabs[1]:
         if not iter_p.empty and actor_col_name in iter_p.columns:

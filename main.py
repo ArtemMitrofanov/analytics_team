@@ -353,7 +353,10 @@ def run_streamlit_app():
                     periods_m, bounds, key=period_key, with_grouping=selected_key == "periods",
                 )
                 if selected_key in {"overview", "estimates", "deadlines", "types", "priorities"}:
-                    st.caption("При выборе дат учитываются задачи, у которых менялся статус в этот период.")
+                    st.caption(
+                        "При выборе дат в выборку входят задачи, у которых менялся статус за этот период. "
+                        "Время по этим задачам рассчитывается по всей доступной истории."
+                    )
 
     fingerprint_started = perf_counter()
     db_fingerprint = get_db_fingerprint(team_id=team_id)

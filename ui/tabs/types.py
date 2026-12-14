@@ -8,8 +8,8 @@ from utils.stats import calc_stats
 
 
 def render_types_tab(summary_df: pd.DataFrame):
-    st.subheader("Анализ структуры потока: Дефекты и Фичи / Задачи")
-    st.caption("Оценка баланса создания новой ценности и устранения дефектов")
+    st.subheader("Типы задач и время по этапам")
+    st.caption("В выборку входят завершённые и незавершённые задачи. Эпики входят в группу «Фичи, задачи и эпики».")
     palette = bento_palette(active_theme_mode())
 
     types_df = summary_df.copy()
@@ -32,9 +32,9 @@ def render_types_tab(summary_df: pd.DataFrame):
 
     t_c1, t_c2, t_c3, t_c4 = st.columns(4)
     t_c1.metric("Доля дефектов", f"{bug_pct:.1f}%", f"{bug_cnt} багов", delta_color="inverse")
-    t_c2.metric("Доля фичей", f"{feat_pct:.1f}%", f"{feat_cnt} задач/эпиков")
+    t_c2.metric("Доля фич, задач и эпиков", f"{feat_pct:.1f}%", f"{feat_cnt} шт.")
     t_c3.metric("Lead Time Дефектов (Ср / P85)", f"{bug_lt_m:.1f} д.", f"P85: {bug_lt_p85:.1f} д.")
-    t_c4.metric("Lead Time Фичей (Ср / P85)", f"{feat_lt_m:.1f} д.", f"P85: {feat_lt_p85:.1f} д.")
+    t_c4.metric("Lead Time фич, задач и эпиков", f"{feat_lt_m:.1f} д.", f"P85: {feat_lt_p85:.1f} д.")
 
     st.markdown("---")
     t_col_g1, t_col_g2 = st.columns(2)
@@ -60,7 +60,7 @@ def render_types_tab(summary_df: pd.DataFrame):
 
     with t_col_g2:
         compare_phases_data = []
-        for group_name, g_df in [("Дефекты", bugs_df), ("Фичи", features_df)]:
+        for group_name, g_df in [("Дефекты", bugs_df), ("Фичи, задачи и эпики", features_df)]:
             if not g_df.empty:
                 compare_phases_data.append({
                     "Категория": group_name,
@@ -75,7 +75,7 @@ def render_types_tab(summary_df: pd.DataFrame):
                 x="Категория",
                 y=["В аналитике (д.)", "В разработке (д.)", "В тестировании (дни)", "Очереди и ревью (д.)"],
                 barmode="group",
-                title="Среднее время фаз: Баги vs Фичи (в днях)",
+                title="Среднее время по этапам и группам задач",
                 text_auto=".2f",
                 color_discrete_sequence=[
                     palette["cyan"],
@@ -88,7 +88,7 @@ def render_types_tab(summary_df: pd.DataFrame):
             render_plotly(fig_comp_bar, key="chart_types_comp_bar")
 
     st.markdown("---")
-    st.markdown("#### Сводная таблица по типам задач")
+    st.markdown("#### Список задач по типам")
 
     col_t_flt, col_t_srch = st.columns([1, 1])
     with col_t_flt:

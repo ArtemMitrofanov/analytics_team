@@ -82,9 +82,9 @@ render_periods_tab(
     )
     app = AppTest.from_file(str(script)).run()
     assert not app.exception
-    assert app.dataframe[0].value["Период"].tolist() == ["Март 2026", "В работе (не завершено)"]
+    assert app.dataframe[0].value["Период"].tolist() == ["Март 2026", "Без даты завершения"]
     app.checkbox(key="quarterly").check().run()
     assert not app.exception
     rows = app.dataframe[0].value
-    assert rows["Период"].tolist() == ["Q1 2026", "В работе (не завершено)"]
+    assert rows["Период"].tolist() == ["Q1 2026", "Без даты завершения"]
     assert rows["Задач (шт)"].tolist() == [1, 1]

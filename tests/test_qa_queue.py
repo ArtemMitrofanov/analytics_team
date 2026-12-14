@@ -133,8 +133,8 @@ render_role_tab("QA", "work", "queue", "cycle", "flow", ["Задача", "work"]
 ''').run(timeout=30)
     assert not app.exception
     markdowns = [item.value for item in app.markdown]
-    assert markdowns.index("##### Среднее количество задач в очереди «К тестированию»") < markdowns.index(
-        "##### Сводная таблица по задачам (в днях)")
+    assert markdowns.index("##### Задач в очереди «К тестированию» в среднем за рабочий день") < markdowns.index(
+        "##### Задачи с активностью на этапе")
     assert len(app.get("plotly_chart")) == 1
     assert app.sidebar.radio[0].value == "Без сторонних задач"
     app.sidebar.text_area[0].set_value("УУ\nПД\nУС")

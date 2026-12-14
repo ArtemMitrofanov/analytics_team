@@ -28,7 +28,7 @@ def render_task_detail_tab(summary_df: pd.DataFrame, unique_tasks: Sequence[str]
         return "—" if pd.isna(value) else f"{value}{unit}"
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Lead Time до «К релизу»" if is_finance else "Полный Lead Time", fmt("Полный Lead Time (д.)"))
+    c1.metric("Lead Time до «К релизу»" if is_finance else "Суммарное время по этапам", fmt("Полный Lead Time (д.)"))
     c2.metric("Всего очередей", fmt("Всего очередей (д.)"), delta_color="inverse")
     c3.metric("Чистая работа", fmt("Чистая работа (д.)"))
     c4.metric("Flow Efficiency", fmt("Сквозной Flow Efficiency (%)", "%"))
@@ -49,7 +49,10 @@ def render_task_detail_tab(summary_df: pd.DataFrame, unique_tasks: Sequence[str]
         fig_task_pie = px.pie(
             names=[status for status, _ in recorded],
             values=[value for _, value in recorded],
-            title=f"Структура времени задачи {selected_task} ({task_info.get('Тип задачи', '')} | {task_info.get('Приоритет', '')}) по статусам",
+            title=(
+                f"Время задачи {selected_task} по статусам"
+                f" ({task_info.get('Тип задачи', '')} | {task_info.get('Приоритет', '')})"
+            ),
             hole=0.45,
         )
         fig_task_pie.update_layout(height=350)

@@ -4,6 +4,7 @@ import plotly.express as px
 import streamlit as st
 
 from data.monthly_metrics import format_month
+from data.workflow import RELEASED_AT
 from ui.bento import active_theme_mode, bento_palette, render_plotly
 from ui.periods import DateRange
 from utils.stats import calc_stats
@@ -19,9 +20,12 @@ def render_periods_tab(
 ) -> None:
     st.subheader("Динамика по периодам")
     palette = bento_palette(active_theme_mode())
+    finance = RELEASED_AT in global_summary_df.columns
+    milestone = "готовности к релизу" if finance else "завершения"
+    pending_label = "Без даты готовности к релизу" if finance else "Без даты завершения"
     st.caption(
-        "Завершённые задачи учитываются по дате завершения. "
-        "При выборе дат в строку «В работе» входят незавершённые задачи с движением за этот период."
+        f"Строки по месяцам и кварталам группируют задачи по дате {milestone}. "
+        f"При выборе дат строка «{pending_label}» включает задачи, у которых менялся статус за этот период."
     )
 
     buckets = months.asfreq("Q").unique() if quarterly else months
@@ -117,7 +121,7 @@ def render_periods_tab(
         an_c_m, _, _, _ = calc_stats(an_act.get("Цикл Аналитики (д.)", pd.Series(dtype=float)))
         an_fl_m, _, _, _ = calc_stats(an_act.get("Flow Аналитики (%)", pd.Series(dtype=float)))
         compare_rows.append({
-            "Период": "В работе (не завершено)",
+            "Период": pending_label,
             "Задач (шт)": len(not_finished),
             "Lead Time Ср (д.)": round(lt_m, 2),
             "Lead Time Мед (д.)": round(lt_med, 2),
@@ -142,7 +146,7 @@ def render_periods_tab(
     cmp_df = pd.DataFrame(compare_rows)
 
     if not cmp_df.empty:
-        st.markdown("#### 1. Сквозная воронка поставки по периодам")
+        st.markdown("#### Время работы и ожидания по периодам")
         overview_cols = [
             "Период", "Задач (шт)",
             "Lead Time Ср (д.)", "Lead Time Мед (д.)", "Lead Time P85 (д.)",
@@ -178,7 +182,8 @@ def render_periods_tab(
             render_plotly(fig_work_wait, key="chart_periods_work_wait")
 
         st.markdown("---")
-        st.markdown("#### 2. Динамика метрик и Flow по ролям")
+        st.markdown("#### Время и эффективность потока по этапам")
+        st.caption("Для каждого этапа учитываются задачи с положительным временем работы на этом этапе.")
 
         role_tab_qa, role_tab_dev, role_tab_an = st.tabs([
             "Тестирование",

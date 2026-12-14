@@ -138,7 +138,7 @@ def _series_values(
     return [float(value) for value in values]
 
 
-def _render_kpis(wide: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp) -> None:
+def _render_kpis(wide: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp, count_label: str) -> None:
     subset = wide.loc[(wide.index >= start) & (wide.index <= end)]
     complete_months = [
         month
@@ -152,7 +152,7 @@ def _render_kpis(wide: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp) -> 
     previous_month = max((month for month in complete_months if month < last_month), default=None)
 
     kpis = (
-        ("tasks_done", "Завершено задач", "normal", "check", "emerald"),
+        ("tasks_done", count_label, "normal", "check", "emerald"),
         ("lead_time_mean", "Срок выполнения, среднее", "inverse", "clock", "indigo"),
         ("queue_mean", "Очереди, среднее", "inverse", "layers", "violet"),
         ("flow_mean", "Эффективность потока", "normal", "gauge", "cyan"),
@@ -194,6 +194,7 @@ def _render_main_chart(
     start: pd.Timestamp,
     end: pd.Timestamp,
     horizon: int,
+    count_label: str,
 ) -> ForecastResult:
     subset = wide.loc[(wide.index >= start) & (wide.index <= end)]
     if subset.empty:
@@ -247,7 +248,7 @@ def _render_main_chart(
             go.Bar(
                 x=x_actual,
                 y=y_tasks,
-                name="Завершено задач",
+                name=count_label,
                 marker_color="rgba(52, 211, 153, 0.58)",
                 marker_line_width=0,
                 hovertemplate="%{x}: %{y:.0f} задач<extra></extra>",
@@ -258,7 +259,7 @@ def _render_main_chart(
             go.Bar(
                 x=x_actual,
                 y=y_tasks,
-                name="Завершено задач",
+                name=count_label,
                 marker_color="rgba(129, 140, 248, 0.22)",
                 marker_line_width=0,
                 yaxis="y2",
@@ -489,6 +490,7 @@ def _render_monthly_table(
     specs: tuple[MetricSpec, ...],
     start: pd.Timestamp,
     end: pd.Timestamp,
+    count_label: str,
 ) -> None:
     subset = wide.loc[(wide.index >= start) & (wide.index <= end)].sort_index(ascending=False)
     if subset.empty:
@@ -501,7 +503,7 @@ def _render_monthly_table(
             row["Месяц"] += " (неполный месяц)"
         if not bool(row_data.get("has_data", True)):
             row["Месяц"] += " · нет данных"
-        row["Задач завершено"] = _fmt_value(get_metric_spec("tasks_done"), row_data.get("tasks_done"))
+        row[count_label] = _fmt_value(get_metric_spec("tasks_done"), row_data.get("tasks_done"))
         for spec in specs:
             if spec.key == "tasks_done":
                 continue
@@ -530,6 +532,7 @@ def _render_drilldown(
     wide: pd.DataFrame,
     start: pd.Timestamp,
     end: pd.Timestamp,
+    finance_workflow: bool,
 ) -> None:
     months = [month for month in wide.index if start <= month <= end]
     if not months:
@@ -537,7 +540,7 @@ def _render_drilldown(
 
     labels = {format_month(month): month for month in months}
     selected_label = st.selectbox(
-        "Детализация по месяцу",
+        "Месяц готовности к релизу" if finance_workflow else "Месяц завершения",
         options=list(labels.keys())[::-1],
         key="dashboard_detail_month",
     )
@@ -550,7 +553,8 @@ def _render_drilldown(
     finished = pd.to_datetime(summary_df["finished_at"], errors="coerce")
     detail = summary_df[finished.dt.to_period("M") == selected_month.to_period("M")].copy()
     if detail.empty:
-        st.info(f"В {selected_label.lower()} нет завершённых задач.")
+        task_group = "задач, готовых к релизу" if finance_workflow else "завершённых задач"
+        st.info(f"За выбранный месяц нет {task_group}.")
         return
 
     preferred_columns = [
@@ -571,7 +575,7 @@ def _render_drilldown(
 
     csv_data = detail[columns].to_csv(index=False).encode("utf-8-sig")
     st.download_button(
-        "Скачать задачи месяца (CSV)",
+        "Скачать задачи из таблицы (CSV)",
         data=csv_data,
         file_name=f"dashboard_{selected_month.strftime('%Y_%m')}.csv",
         mime="text/csv",
@@ -583,7 +587,7 @@ def _render_finance_release_table(summary: pd.DataFrame, start=None, end=None) -
     with st.container():
         glass_panel_marker()
         render_section_header(
-            "Релизы Finance",
+            "Готовность и фактический релиз задач Finance",
             "Готовность относится к месяцу перехода в «К релизу». "
             "Ожидание выкладки — к месяцу фактического релиза.",
         )
@@ -603,9 +607,9 @@ def _render_finance_release_table(summary: pd.DataFrame, start=None, end=None) -
             rows.append({
                 "Месяц": format_month(month.start_time),
                 "Готово к релизу": int(ready.eq(month).sum()),
-                "Зарелизили": int(shipped.sum()),
+                "Задач выпущено": int(shipped.sum()),
                 "Среднее ожидание релиза, раб. д.": waiting[shipped].mean(),
-                "Релизов с датой готовности": int(waiting[shipped].count()),
+                "Выпущенных задач с датой готовности": int(waiting[shipped].count()),
             })
         st.dataframe(
             pd.DataFrame(rows), use_container_width=True, hide_index=True,
@@ -631,17 +635,22 @@ def render_dashboard_tab(
         st.warning("Дашборд доступен только администратору.")
         return
 
+    finance_workflow = summary_df is not None and RELEASED_AT in summary_df.columns
+    task_scope = "задачам, готовым к релизу" if finance_workflow else "завершённым задачам"
+    task_group = "задач, готовых к релизу" if finance_workflow else "завершённых задач"
+    count_label = "Задач готово к релизу" if finance_workflow else "Завершено задач"
+    empty_message = f"Нет {task_group} для построения дашборда."
+
     render_hero(
         "Дашборд команды",
-        "Динамика сроков выполнения, очередей и эффективности потока по месяцам. Текущий месяц "
-        "показан за прошедшие дни и не участвует в прогнозе: прогноз — статистическая "
-        "экстраполяция тренда, а не обязательство.",
+        f"Сроки выполнения, очереди и эффективность потока по {task_scope}. "
+        "Неполный месяц показан по доступным данным. Прогноз строится по полным месяцам.",
         eyebrow="Аналитика процессов",
-        chips=("Срок выполнения", "Эффективность потока", "Объём завершённых задач", "Прогноз", "Контроль отклонений"),
+        chips=("Срок выполнения", "Эффективность потока", count_label, "Прогноз", "Контроль отклонений"),
     )
 
     if summary_df is None or summary_df.empty:
-        st.info("Нет завершённых задач для построения дашборда.")
+        st.info(empty_message)
         return
 
     monthly_started = perf_counter()
@@ -649,14 +658,13 @@ def render_dashboard_tab(
         event_months = pd.to_datetime(full_raw_df["timestamp"], errors="coerce").dt.to_period("M")
         data_months = event_months.dropna().unique()
 
-    finance_workflow = RELEASED_AT in summary_df.columns
     monthly = build_monthly_metrics(summary_df, data_months=data_months, today=today)
     if timings is not None:
         timings["monthly_metrics"] = perf_counter() - monthly_started
     if monthly.empty:
         if finance_workflow:
             _render_finance_release_table(summary_df)
-        st.info("Нет завершённых задач для построения дашборда.")
+        st.info(empty_message)
         return
 
     wide = pivot_monthly_metrics(monthly)
@@ -714,7 +722,10 @@ def render_dashboard_tab(
                 key="dashboard_group",
             )
         group = next(key for key, value in METRIC_GROUP_LABELS.items() if value == group_label)
-        specs = get_metric_specs(group)
+        specs = tuple(
+            replace(spec, label=count_label) if spec.key == "tasks_done" else spec
+            for spec in get_metric_specs(group)
+        )
 
         metric_col, info_col = st.columns([1.25, 2.75], gap="medium")
         with metric_col:
@@ -751,12 +762,12 @@ def render_dashboard_tab(
                 )
 
     render_started = perf_counter()
-    _render_kpis(wide, start, end)
+    _render_kpis(wide, start, end, count_label)
 
     chart_title = (
-        "Объём завершённых задач"
+        f"Количество {task_group}"
         if selected_spec.key == "tasks_done"
-        else f"{selected_spec.label} и объём задач"
+        else f"{selected_spec.label} по {task_scope}"
     )
     chart_col, signal_col = st.columns([2.15, 1], gap="medium")
     with chart_col:
@@ -767,7 +778,7 @@ def render_dashboard_tab(
                 "Фактические значения, неполный месяц и статистический прогноз.",
                 eyebrow="Динамика",
             )
-            result = _render_main_chart(wide, selected_spec, start, end, horizon)
+            result = _render_main_chart(wide, selected_spec, start, end, horizon, count_label)
     with signal_col:
         _render_signal_panel(wide, selected_spec, start, end, horizon, result)
 
@@ -777,7 +788,7 @@ def render_dashboard_tab(
     with st.container():
         glass_panel_marker()
         render_section_header(
-            "Прогноз по метрикам",
+            f"Прогноз по {task_scope}",
             "Экстраполяция по выбранной группе метрик и проверка прогноза на исторических данных.",
             eyebrow="Прогноз",
         )
@@ -786,19 +797,19 @@ def render_dashboard_tab(
     with st.container():
         glass_panel_marker()
         render_section_header(
-            "Помесячный срез",
+            f"Помесячные метрики по {task_scope}",
             "Полная таблица значений и размер выборки по каждой метрике.",
             eyebrow="По месяцам",
         )
-        _render_monthly_table(wide, specs, start, end)
+        _render_monthly_table(wide, specs, start, end, count_label)
 
     with st.container():
         glass_panel_marker()
         render_section_header(
-            "Детализация",
-            "Задачи, завершённые в выбранном месяце, и экспорт в CSV.",
+            "Задачи, готовые к релизу за месяц" if finance_workflow else "Задачи, завершённые за месяц",
+            "Список задач за выбранный месяц и экспорт в CSV.",
             eyebrow="Подробности",
         )
-        _render_drilldown(summary_df, wide, start, end)
+        _render_drilldown(summary_df, wide, start, end, finance_workflow)
     if timings is not None:
         timings["dashboard_content"] = perf_counter() - render_started

@@ -23,7 +23,14 @@ def render_overview_tab(
 ):
     finance = RELEASED_AT in summary_df.columns
     title = "Аналитика → Проектирование → Разработка → QA" if finance else "Аналитика → Разработка → QA"
-    st.subheader(f"Сквозная воронка поставки ({title})")
+    st.subheader(f"Время прохождения этапов ({title})")
+    st.caption(
+        "По статусам и этапам могут учитываться незавершённые задачи. "
+        "Для Finance сквозные метрики рассчитаны до перехода в «К релизу»."
+        if finance else
+        "Учитываются завершённые и незавершённые задачи. "
+        "Для незавершённых задач показано время по зафиксированным переходам."
+    )
     palette = bento_palette(active_theme_mode())
     mean_lead, med_lead, p85_lead, _ = calc_stats(summary_df.get("Полный Lead Time (д.)", pd.Series(dtype=float)))
     mean_wait, med_wait, p85_wait, _ = calc_stats(summary_df.get("Всего очередей (д.)", pd.Series(dtype=float)))
@@ -31,13 +38,14 @@ def render_overview_tab(
     mean_flow, med_flow, p85_flow, _ = calc_stats(summary_df.get("Сквозной Flow Efficiency (%)", pd.Series(dtype=float)))
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Сквозной Lead Time", f"{mean_lead:.2f} д.", f"Мед: {med_lead:.2f} | P85: {p85_lead:.2f}")
+    m1.metric("Lead Time до «К релизу»" if finance else "Суммарное время по этапам",
+              f"{mean_lead:.2f} д.", f"Мед: {med_lead:.2f} | P85: {p85_lead:.2f}")
     m2.metric("Суммарно очередей", f"{mean_wait:.2f} д.", f"Мед: {med_wait:.2f} | P85: {p85_wait:.2f}", delta_color="inverse")
     m3.metric("Чистая работа", f"{mean_work:.2f} д.", f"Мед: {med_work:.2f} | P85: {p85_work:.2f}")
     m4.metric("Сквозной Flow Efficiency", f"{mean_flow:.1f}%", f"Мед: {med_flow:.1f}% | P85: {p85_flow:.1f}%")
 
     st.markdown("---")
-    st.subheader("Детализация среднего времени по каждому статусу (в днях)")
+    st.subheader("Время по статусам в рабочих днях")
     status_stats = []
     statuses = [*ALL_TRACKED_STATUSES, *FINANCE_EXTRA_STATUSES] if finance else ALL_TRACKED_STATUSES
     for st_name in statuses:
